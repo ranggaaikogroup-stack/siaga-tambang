@@ -98,9 +98,9 @@ aside{display:none}
  aside a.i em{margin-left:auto;min-width:22px;padding:0 6px;border-radius:11px;background:#fff;color:var(--mer);font:800 13px/22px Jakarta,sans-serif;text-align:center}
  #tab{display:none}
  header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding-inline:32px;min-height:68px}header h1{font-size:21px}header button{color:var(--ink)}header button:hover{background:var(--biru2)}header .lam{display:none}
- main{padding:26px 32px 48px;max-width:824px}.depan main{max-width:1240px}
+ main{padding:26px 32px 48px;max-width:824px}.depan main{--s:max(32px,calc((100vw - 1440px)/2));max-width:none;padding-inline:var(--s)}
  .depan header{display:none}.box>.btn{max-width:300px}.hias{height:150px;padding-left:28px}.hias p{font-size:23px;max-width:16em}.hias svg{height:150px;width:241px}
- .hero{margin:-26px -32px 0;height:400px;padding:40px 32px}.hero .gbr{height:calc(100% - 28px)}.hero .big{font-size:120px}.hero .ket{font-size:19px}.hero .ajak{font-size:42px}
+ .hero{margin:-26px calc(-1*var(--s)) 0;height:400px;padding:40px var(--s)}.hero .gbr{height:calc(100% - 28px)}.hero .big{font-size:120px}.hero .ket{font-size:19px}.hero .ajak{font-size:42px}
  .stat{margin-top:-46px}.stat a{padding:20px;text-align:left}.stat b{font-size:36px}
  .simpanbar{margin:18px 0 -48px;padding-inline:0;background:var(--bg)}.simpanbar .btn[type=submit]{max-width:320px}
  #toast{bottom:28px;left:296px}
