@@ -75,6 +75,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-top:1px so
 .duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.duo .card{margin:0}
 .lpk{text-align:center;margin:34px 0 0;padding-top:28px;border-top:1px solid var(--line)}.lpk img{width:200px;max-width:80%;display:block;margin:0 auto 14px}.lpk p{max-width:46ch;margin:auto}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(88px + var(--bawah));max-width:460px;margin:auto;background:var(--ink);color:#fff;font-weight:600;padding:14px 18px;border-radius:12px;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none;z-index:9;box-shadow:0 8px 24px #14293f40}#toast.on{opacity:1;transform:none}
+.sembunyi{position:absolute;opacity:0;width:1px!important;height:1px;min-height:0!important;padding:0;overflow:hidden}.sembunyi:focus-visible{outline:0}label.btn:has(+.sembunyi:focus-visible){outline:3px solid #2a7de1;outline-offset:2px}.tiga{grid-template-columns:repeat(3,minmax(0,1fr))!important}.intip td{min-width:120px;overflow-wrap:anywhere}
+.kal .row{margin-bottom:12px}.kal h2{margin:0;font-size:19px}.kal .row button{width:44px;height:44px;border:0;border-radius:10px;background:var(--biru2);display:grid;place-items:center;cursor:pointer}.kal .row button .panah{color:var(--biru)}.kal .row button:first-child .panah{transform:scaleX(-1)}
+.tujuh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.tujuh>span{font-size:13px;font-weight:600;color:var(--mut);padding:4px 0}.tujuh button{border:0;background:none;border-radius:10px;min-height:50px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}.tujuh button b{font-weight:600}.tujuh button:hover{background:var(--biru2)}.tujuh .kini b{color:var(--or);font-weight:800}.tujuh button[aria-pressed=true]{background:var(--biru);color:#fff}.tujuh button[aria-pressed=true] b{color:#fff}.tujuh i{display:flex;gap:3px;height:7px}.kal u,.titik{width:7px;height:7px;border-radius:50%;display:block;flex:none}.tujuh button[aria-pressed=true] u{box-shadow:0 0 0 1.500px #fff}
+.ket-kal{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:13px;color:var(--mut)}.ket-kal span{display:flex;align-items:center;gap:7px}.titik{width:10px;height:10px}
+.excel table{font-size:14px}.excel td,.excel th{border:1px solid var(--line)!important;padding:8px 10px!important;min-width:110px;max-width:260px;overflow-wrap:anywhere}.excel th{background:var(--biru);color:#fff;font-size:13px}.w-ok{background:var(--ok2);color:#07552d;font-weight:700}.w-or{background:var(--or2);color:#9a3803;font-weight:700}.w-mer{background:var(--mer2);color:var(--mer);font-weight:700}
 .kop{display:none}.depan main{max-width:none}
 
 aside{display:none}
@@ -207,7 +212,317 @@ const HIAS = [
   // Buku, topi wisuda, radio
   _s('#dfe0f3', '<path d="M0 98H180V112H0Z" fill="#17324d"/><path d="M0 98H180V102H0Z" fill="#3d6a94"/><rect x="18" y="82" width="92" height="17" rx="3" fill="#d9291c"/><path d="M26 86H110V95H26Z" fill="#fff"/><rect x="26" y="65" width="80" height="17" rx="3" fill="#2f8a57"/><path d="M26 69H98V78H26Z" fill="#fff"/><path d="M42 44H88V58C76 67 54 67 42 58Z" fill="#14293f"/><path d="M65 22 112 40 65 58 18 40Z" fill="#17324d"/><path d="M65 22 112 40 65 46Z" fill="#3d6a94"/><path d="M65 40 100 45V60" fill="none" stroke="#f5a300" stroke-width="3"/><path d="M96 58H104V70H96Z" fill="#f5a300"/><path d="M154 8H159V42H154Z" fill="#14293f"/><rect x="128" y="38" width="36" height="61" rx="6" fill="#f5a300"/><path d="M152 38H158A6 6 0 0 1 164 44V93A6 6 0 0 1 158 99H152Z" fill="#c98200"/><rect x="134" y="45" width="24" height="15" rx="2" fill="#cfeaf5"/><path d="M135 68H157M135 75H157M135 82H157M135 89H157" stroke="#14293f" stroke-width="3"/><rect x="134" y="31" width="9" height="8" rx="2" fill="#14293f"/>')
 ];
-const hiasan = k => { const i = KELOMPOK.findIndex(x => x[1].includes(k)), h = HIAS[i], m = M[k] || LUAR[k]; return `<div class="hias" style="background:${h.warna}"><p>${esc(m.ket)}</p>${h.svg}</div>`; };
+const hiasan = k => { const i = KELOMPOK.findIndex(x => x[1].includes(k)), h = HIAS[Math.max(0, i)], m = M[k] || LUAR[k]; return `<div class="hias" style="background:${h.warna}"><p>${esc(m.ket)}</p>${h.svg}</div>`; };
+/* Baca dan tulis Excel (.xlsx) dan CSV tanpa pustaka luar, supaya tetap jalan tanpa internet. */
+const Excel = (() => {
+  const u16 = (d, i) => d.getUint16(i, true), u32 = (d, i) => d.getUint32(i, true), teks = b => new TextDecoder().decode(b), MAKS = 60e6;
+  async function buka(buf) {
+    const d = new DataView(buf); let e = buf.byteLength - 22;
+    while (e >= 0 && u32(d, e) !== 0x06054b50) e--;
+    if (e < 0) throw Error('rusak');
+    const berkas = {}; let p = u32(d, e + 16), total = 0;
+    for (let n = u16(d, e + 10); n--;) {
+      const cara = u16(d, p + 10), kecil = u32(d, p + 20), besar = u32(d, p + 24), pn = u16(d, p + 28), lok = u32(d, p + 42), nama = teks(new Uint8Array(buf, p + 46, pn));
+      if (/\.(xml|rels)$/.test(nama)) berkas[nama] = async () => {
+        if ((total += besar) > MAKS) throw Error('besar');
+        const isi = new Uint8Array(buf, lok + 30 + u16(d, lok + 26) + u16(d, lok + 28), kecil);
+        if (!cara) return teks(isi);
+        const alir = new Blob([isi]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), bag = []; let uk = 0;
+        for (;;) { const { done, value } = await alir.read(); if (done) break; if ((uk += value.length) > MAKS) { alir.cancel(); throw Error('besar'); } bag.push(value); }
+        return new Blob(bag).text();
+      };
+      p += 46 + pn + u16(d, p + 30) + u16(d, p + 32);
+    }
+    return berkas;
+  }
+  const xml = s => new DOMParser().parseFromString(s, 'text/xml'), semua = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+  // Teks sebuah sel, tanpa ejaan bunyi (rPh) yang kadang ikut tersimpan.
+  const gabung = n => semua(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const kolom = r => { let n = 0; for (const c of r.match(/^[A-Z]+/)[0]) n = n * 26 + c.charCodeAt(0) - 64; return n - 1; };
+  async function xlsx(buf) {
+    const b = await buka(buf), ambil = async n => b[n] ? xml(await b[n]()) : null, wb = await ambil('xl/workbook.xml');
+    if (!wb) throw Error('rusak');
+    const rel = Object.fromEntries(semua(await ambil('xl/_rels/workbook.xml.rels'), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')])), ss = await ambil('xl/sharedStrings.xml'), str = ss ? semua(ss, 'si').map(gabung) : [];
+    const geser1904 = /^(1|true)$/.test(semua(wb, 'workbookPr')[0]?.getAttribute('date1904') || '') ? 1462 : 0, lembar = [];
+    for (const s of semua(wb, 'sheet')) {
+      if (s.getAttribute('state') && s.getAttribute('state') !== 'visible') continue;
+      const t = rel[[...s.attributes].find(a => a.localName === 'id' && a.name !== 'id')?.value] || '', x = await ambil(t[0] === '/' ? t.slice(1) : 'xl/' + t);
+      if (!x) continue;
+      const baris = semua(x, 'row').map((r, i) => {
+        const o = []; o.no = +r.getAttribute('r') || i + 1;
+        semua(r, 'c').forEach((c, j) => {
+          const v = semua(c, 'v')[0]?.textContent, tipe = c.getAttribute('t'), k = c.getAttribute('r') ? kolom(c.getAttribute('r')) : j;
+          if (k > 200) return;
+          o[k] = tipe === 's' ? str[+v] ?? '' : tipe === 'inlineStr' ? gabung(c) : tipe === 'e' || v === undefined || v === '' ? '' : tipe === 'b' ? (v === '1' ? 'Ya' : 'Tidak') : tipe === 'str' || tipe === 'd' ? v : +v;
+        });
+        return o;
+      });
+      lembar.push({ nama: s.getAttribute('name'), baris });
+    }
+    return { lembar, geser1904 };
+  }
+  function csv(buf) {
+    let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { s = new TextDecoder('windows-1252').decode(buf); }
+    s = s.replace(/^\ufeff/, ''); const sep = s.match(/^sep=(.)\r?\n/i); if (sep) s = s.slice(sep[0].length);
+    const awal = s.split('\n').slice(0, 5).join('\n').replace(/"[^"]*"/g, ''), p = sep ? sep[1] : [';', '\t', ','].map(c => [awal.split(c).length, c]).sort((a, b) => b[0] - a[0])[0][1];
+    const baris = []; let r = [], c = '', q = false;
+    const tutup = () => { r.push(c); c = ''; }, habis = () => { tutup(); r.no = baris.length + 1; baris.push(r); r = []; };
+    for (let i = 0; i < s.length; i++) { const h = s[i]; if (q) { if (h === '"') { if (s[i + 1] === '"') { c += h; i++; } else q = false; } else c += h; } else if (h === '"' && !c) q = true; else if (h === p) tutup(); else if (h === '\n') habis(); else if (h !== '\r') c += h; }
+    if (c || r.length) habis();
+    return { lembar: [{ nama: 'CSV', baris }], geser1904: 0 };
+  }
+  async function baca(file) {
+    if (file.size > 15e6) throw Error('besar');
+    const buf = await file.arrayBuffer(), a = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+    if (a[0] === 0x50 && a[1] === 0x4b) { if (!self.DecompressionStream) throw Error('lama'); return xlsx(buf); }
+    if (a[0] === 0xd0 && a[1] === 0xcf) throw Error('xls');
+    return csv(buf);
+  }
+  /* ---- Tulis ---- */
+  const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 8; k--;) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
+  function zip(isi) {
+    const bag = [], pusat = []; let pos = 0;
+    for (const [nama, s] of Object.entries(isi)) {
+      const n = new TextEncoder().encode(nama), b = new TextEncoder().encode(s), kep = (sig, lebih) => { const d = new DataView(new ArrayBuffer(lebih ? 46 : 30)); d.setUint32(0, sig, true); let o = 4; if (lebih) { d.setUint16(4, 20, true); o = 6; } d.setUint16(o, 20, true); d.setUint16(o + 2, 0x800, true); d.setUint16(o + 8, 33, true); d.setUint32(o + 10, crc(b), true); d.setUint32(o + 14, b.length, true); d.setUint32(o + 18, b.length, true); d.setUint16(o + 22, n.length, true); if (lebih) d.setUint32(42, pos, true); return d; };
+      const l = kep(0x04034b50); pusat.push(kep(0x02014b50, true), n); bag.push(l, n, b); pos += 30 + n.length + b.length;
+    }
+    const uk = pusat.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22)), n = pusat.length / 2;
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, uk, true); e.setUint32(16, pos, true);
+    return new Blob([...bag, ...pusat, e], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const X = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const huruf = i => (i > 25 ? huruf(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
+  const serial = s => Math.round((Date.parse(s + 'T00:00Z') - Date.UTC(1899, 11, 30)) / 864e5);
+  // lembar: [{ nama, kop: [[teks, gaya]], baris: [[...]], lebar, tgl: [kolom], angka: [kolom], pilihan: [[kolom, acuan]], warna(y, x), saring, rapi, kosong }]; baris pertama = judul kolom
+  const GAYA = { umum: 0, judul: 1, tgl: 2, teks: 3, besar: 4, kecil: 5, rTeks: 6, rTgl: 7, rAngka: 8, ok: 9, or: 10, mer: 11 };
+  function tulis(lembar) {
+    const N = 'http://schemas.openxmlformats.org/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', f = {}, pakai = new Set();
+    const nama = lembar.map(l => { const n = l.nama.replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31); let z = n, i = 2; while (pakai.has(z.toLowerCase())) z = n.slice(0, 28) + ' ' + i++; pakai.add(z.toLowerCase()); return z; });
+    f['[Content_Types].xml'] = `${H}<Types xmlns="${N}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${lembar.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+    f['_rels/.rels'] = `${H}<Relationships xmlns="${N}package/2006/relationships"><Relationship Id="rId1" Type="${N}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+    const q = n => `'${n.replace(/'/g, "''")}'`, atas = l => (l.kop ? l.kop.length + 1 : 0) + 1;
+    const dn = lembar.flatMap((l, i) => l.rapi ? [`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${X(q(nama[i]))}!$A$${atas(l)}:$${huruf(l.baris[0].length - 1)}$${atas(l) + l.baris.length - 1}</definedName>`, `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${X(q(nama[i]))}!$${atas(l)}:$${atas(l)}</definedName>`] : []);
+    f['xl/workbook.xml'] = `${H}<workbook xmlns="${N}spreadsheetml/2006/main" xmlns:r="${N}officeDocument/2006/relationships"><sheets>${nama.map((n, i) => `<sheet name="${X(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${dn.length ? `<definedNames>${dn.join('')}</definedNames>` : ''}</workbook>`;
+    f['xl/_rels/workbook.xml.rels'] = `${H}<Relationships xmlns="${N}package/2006/relationships">${lembar.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${N}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${N}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    const font = (sz, warna, tebal) => `<font>${tebal ? '<b/>' : ''}<sz val="${sz}"/><color rgb="FF${warna}"/><name val="Calibri"/><family val="2"/></font>`, isi = w => `<fill><patternFill patternType="solid"><fgColor rgb="FF${w}"/><bgColor indexed="64"/></patternFill></fill>`, sisi = ['left', 'right', 'top', 'bottom'].map(z => `<${z} style="thin"><color rgb="FFD3DAE0"/></${z}>`).join('');
+    const xf = (fmt, fn, fl, bd, rata) => `<xf numFmtId="${fmt}" fontId="${fn}" fillId="${fl}" borderId="${bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${rata ? ` applyAlignment="1"><alignment ${rata}/></xf>` : '/>'}`, wr = 'vertical="top" wrapText="1"';
+    f['xl/styles.xml'] = `${H}<styleSheet xmlns="${N}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="7">${font(11, '14293F')}${font(11, 'FFFFFF', 1)}${font(16, '17324D', 1)}${font(10, '566575')}${font(11, '07552D', 1)}${font(11, '9A3803', 1)}${font(11, 'B3201B', 1)}</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${isi('17324D')}${isi('E0F2E7')}${isi('FDEBDD')}${isi('FCE6E4')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${sisi}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">${xf(0, 0, 0, 0)}${xf(0, 1, 2, 1, 'vertical="center" wrapText="1"')}${xf(164, 0, 0, 0)}${xf(49, 0, 0, 0)}${xf(0, 2, 0, 0)}${xf(0, 3, 0, 0)}${xf(0, 0, 0, 1, wr)}${xf(164, 0, 0, 1, 'horizontal="left" ' + wr)}${xf(0, 0, 0, 1, 'horizontal="center" ' + wr)}${xf(0, 4, 3, 1, wr)}${xf(0, 5, 4, 1, wr)}${xf(0, 6, 5, 1, wr)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    lembar.forEach((l, i) => {
+      const at = atas(l), akhir = huruf(l.baris[0].length - 1), jenis = k => l.tgl?.includes(k) ? 'tgl' : l.angka?.includes(k) ? 'angka' : 'teks', gaya = k => ({ tgl: 2, angka: 0, teks: 3 })[jenis(k)], gayaR = k => ({ tgl: 7, angka: 8, teks: 6 })[jenis(k)];
+      const kol = (v, k, y) => { const g = !y ? 1 : GAYA[l.warna?.(y - 1, k)] ?? (l.rapi ? gayaR(k) : gaya(k)), a = `r="${huruf(k)}${at + y}" s="${g}"`; return v === '' || v === undefined || v === null ? `<c ${a}/>` : y && jenis(k) === 'tgl' && /^\d{4}-\d\d-\d\d$/.test(v) ? `<c ${a}><v>${serial(v)}</v></c>` : y && jenis(k) === 'angka' && isFinite(v) ? `<c ${a}><v>${+v}</v></c>` : `<c ${a} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`; };
+      // Tinggi baris dihitung dari isi terpanjang, karena sebagian program tidak menyesuaikannya sendiri.
+      const tinggi = (r, y) => Math.min(409, Math.max(1, ...r.map((v, k) => String(v ?? '').split('\n').reduce((n, s) => n + Math.ceil((s.length + 1) / ((l.lebar?.[k] || 22) * (y ? .95 : .82))), 0))) * 15 + (y ? 3 : 8));
+      f[`xl/worksheets/sheet${i + 1}.xml`] = `${H}<worksheet xmlns="${N}spreadsheetml/2006/main">${l.rapi ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}<sheetViews><sheetView ${l.rapi ? 'showGridLines="0" ' : ''}workbookViewId="0"><pane ySplit="${at}" topLeftCell="A${at + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${l.baris[0].map((_, k) => `<col min="${k + 1}" max="${k + 1}" width="${l.lebar?.[k] || 22}" style="${l.rapi ? 0 : gaya(k)}" customWidth="1"/>`).join('')}</cols><sheetData>${(l.kop || []).map(([t, g], y) => `<row r="${y + 1}"${g === 'besar' ? ' ht="24" customHeight="1"' : ''}><c r="A${y + 1}" s="${GAYA[g]}" t="inlineStr"><is><t>${X(t)}</t></is></c></row>`).join('')}${l.baris.map((r, y) => `<row r="${at + y}"${l.rapi || !y ? ` ht="${tinggi(r, y)}" customHeight="1"` : ''}>${r.map((v, k) => kol(v, k, y)).join('')}</row>`).join('')}</sheetData>${l.saring ? `<autoFilter ref="A${at}:${akhir}${at + l.baris.length - 1}"/>` : ''}${l.pilihan?.length ? `<dataValidations count="${l.pilihan.length}">${l.pilihan.map(([k, acuan]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${huruf(k)}2:${huruf(k)}3001"><formula1>${acuan}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape"${l.rapi ? ` fitToWidth="${Math.ceil(l.lebar.reduce((a, b) => a + b, 0) / 260)}" fitToHeight="0"` : ''}/></worksheet>`;
+    });
+    return zip(f);
+  }
+  return { baca, tulis, huruf };
+})();
+/* Impor Excel. P2H dan inspeksi: satu baris satu pemeriksaan, satu kolom satu butir. Butir yang kosong tidak dianggap aman; statusnya jadi "Belum lengkap". */
+const IMPOR = {
+  inspeksi: { wajib: ['tanggal', 'jenis', 'lokasi'], lain: { tanggal: 'tanggal|tgl|tanggal inspeksi|tgl inspeksi|date', oleh: 'dibuat oleh|inspektor|inspector|petugas|pemeriksa|diperiksa oleh|nama|oleh', jenis: 'area|jenis area|area inspeksi|jenis inspeksi', lokasi: 'lokasi|lokasi tepatnya|tempat|lokasi detail|location', catatan: 'catatan|keterangan|ket|temuan' } },
+  p2h: { wajib: ['tanggal', 'jenis', 'unit'], lain: { tanggal: 'tanggal|tgl|tanggal p2h|date', oleh: 'operator|driver|dibuat oleh|nama operator|pemeriksa|nama', jenis: 'jenis alat|jenis unit|tipe unit|tipe alat|jenis', unit: 'nomor unit|no unit|unit|kode unit|no lambung|nomor lambung|id unit', hm: 'hm km|hm|km|hour meter|hourmeter|kilometer', catatan: 'catatan kerusakan|catatan|keterangan|kerusakan|ket' } },
+  jadwal: { wajib: ['tanggal', 'isi'], lain: { tanggal: 'tanggal|tgl|date|jadwal', jam: 'jam|waktu|pukul', isi: 'kegiatan|nama kegiatan|agenda|acara|uraian|isi', jenis: 'jenis|kategori|jenis kegiatan', lokasi: 'lokasi|tempat', pic: 'pic|penanggung jawab|pj', status: 'status' } },
+  temuan: { wajib: ['isi'], lain: { tanggal: 'tanggal|tgl|tanggal temuan|tgl temuan|date', isi: 'temuan|uraian temuan|deskripsi temuan|isi temuan|deskripsi|uraian|kondisi tidak aman|bahaya|finding', lokasi: 'lokasi|area|unit|tempat|location', tingkat: 'tingkat|tingkat risiko|risiko|resiko|level|prioritas|kategori risiko', tindakan: 'tindakan|tindak lanjut|perbaikan|rekomendasi|saran|corrective action|action', pic: 'pic|penanggung jawab|pj', tenggat: 'tenggat waktu|batas waktu|target|target selesai|due date|deadline|jatuh tempo', status: 'status|status temuan' } },
+  sertifikat: { wajib: ['pemilik', 'sampai'], lain: { pemilik: 'nama|nama karyawan|nama pekerja|nama operator|nama pemegang|pemegang|pemilik|nama alat|alat|name', jenis: 'jenis sertifikat|jenis sio|jenis lisensi|sertifikat|kompetensi|lisensi|kategori', nomor: 'nomor|no sertifikat|no sio|no lisensi|nomor sio|nomor lisensi|no registrasi', sampai: 'masa berlaku|berlaku sampai|berlaku hingga|berlaku s d|kadaluarsa|kedaluwarsa|kadaluwarsa|expired|expired date|exp date|expiry date|tanggal habis|tgl habis|tanggal expired|tgl expired', catatan: 'keterangan|ket|catatan|jabatan|departemen' } },
+  inventaris: { wajib: ['lokasi', 'jumlah'], lain: { jenis: 'jenis|nama barang|barang|item|nama apd|jenis apd|nama', rincian: 'rincian|spesifikasi|spek|merk|merek|tipe|type|ukuran|keterangan', lokasi: 'lokasi|area|penempatan|tempat|gudang', jumlah: 'jumlah|qty|stok|stock|jml|kuantitas', minimum: 'minimum|minimal|stok minimum|stok minimal|min stok|min', kondisi: 'kondisi|keadaan', sampai: 'kedaluwarsa|kadaluarsa|kadaluwarsa|expired|exp date|tanggal expired|jadwal periksa|periksa ulang|tanggal periksa ulang|masa berlaku' } },
+  limbah: { wajib: ['tanggal', 'jumlah'], lain: { tanggal: 'tanggal masuk|tgl masuk|tanggal|tgl', jenis: 'jenis|jenis limbah b3|nama limbah|limbah', jumlah: 'jumlah|jumlah kg|berat|berat kg|kg|qty|volume kg', sumber: 'sumber|sumber limbah|asal|asal limbah', tenggat: 'batas simpan|batas penyimpanan|maksimal penyimpanan|maks penyimpanan|tanggal maksimal penyimpanan', keluar: 'tanggal keluar|tgl keluar|tanggal diangkut|tanggal angkut|keluar', manifes: 'manifes|manifest|no manifes|no manifest|nomor manifes|pengangkut|transporter' } },
+  insiden: { wajib: ['tanggal', 'jenis', 'lokasi'], lain: { tanggal: 'tanggal|tgl|tanggal kejadian|tgl kejadian|tanggal insiden', oleh: 'pelapor|dilaporkan oleh|dibuat oleh', jam: 'jam|waktu|jam kejadian|waktu kejadian', lokasi: 'lokasi|area|tempat|lokasi kejadian', jenis: 'akibat|jenis|jenis insiden|jenis kecelakaan|klasifikasi|kategori|kategori cidera|kategori cedera', korban: 'korban|nama korban|nama', hilang: 'hari hilang|hari kerja hilang|lost day|lost days|lwd', kronologi: 'kronologi|kronologis|uraian|deskripsi|uraian kejadian', sebab: 'penyebab|sebab|penyebab dasar|akar masalah|root cause', tindakan: 'tindakan|tindakan perbaikan|perbaikan|tindak lanjut|corrective action' } },
+  jam: { wajib: ['tanggal', 'total'], lain: { tanggal: 'tanggal|tgl|periode|tanggal akhir|akhir periode', orang: 'jumlah pekerja|jumlah karyawan|karyawan|pekerja|orang|manpower|jumlah orang', total: 'total jam kerja|jam kerja|total jam|manhours|man hours|jam orang' } },
+  kontak: { wajib: ['nama'], lain: { nama: 'nama|bagian|jabatan|instansi|kontak', telp: 'telepon|telp|no telp|no telepon|no hp|hp|nomor hp|nomor|whatsapp|wa|no wa', ch: 'channel|channel radio|ch|radio|frekuensi' } }
+};
+const SAMA = { tinggi: 'high|h|besar|kritis|critical|major|ekstrem|sangat tinggi', sedang: 'medium|m|moderate|menengah', rendah: 'low|l|kecil|minor', terbuka: 'open|belum|belum selesai|buka|baru', dikerjakan: 'progress|on progress|in progress|proses|dalam proses|sedang dikerjakan', selesai: 'close|closed|done|sudah|sudah selesai|tutup|ditutup|finish', baik: 'ok|bagus|layak|normal|good', rusak: 'tidak baik|jelek|tidak layak|broken|bad',
+  'hampir celaka': 'near miss|nearmiss|nyaris celaka|nyaris', 'kerusakan alat': 'property damage|pd|kerusakan properti|kerusakan', p3k: 'first aid|fa|first aid case|fac', 'cidera ringan': 'ringan|cedera ringan|luka ringan|minor injury', 'cidera berat': 'berat|cedera berat|luka berat|major injury|serious injury', mati: 'meninggal|fatal|fatality|fatalitas|tewas', 'pencemaran lingkungan': 'pencemaran|lingkungan|tumpahan|spill',
+  'sepatu safety': 'sepatu|safety shoes|sepatu keselamatan', helm: 'helmet|safety helmet|helm safety', rompi: 'vest|safety vest|rompi safety', kacamata: 'safety glasses|kacamata safety|kaca mata', 'sarung tangan': 'gloves|safety gloves', 'masker / respirator': 'masker|respirator|mask', 'pelindung telinga': 'ear plug|earplug|ear muff', 'full body harness': 'harness|fbh|body harness', apar: 'fire extinguisher|alat pemadam api ringan|pemadam', 'kotak p3k': 'p3k|first aid kit|kotak obat',
+  'sio operator': 'sio|surat izin operator', 'simper / kimper': 'simper|kimper', 'pop / pom / pou': 'pop|pom|pou', 'ahli k3': 'ak3|ak3u|ahli k3 umum', 'juru las': 'welder|las', 'petugas p3k': 'p3k|first aider', 'petugas pemadam': 'pemadam|damkar', 'pemeriksaan kesehatan (mcu)': 'mcu|medical check up|pemeriksaan kesehatan', 'uji alat (riksa uji)': 'riksa uji|uji alat|silo', 'oli bekas': 'oli|used oil', 'majun terkontaminasi': 'majun|majun bekas|kain majun', 'aki bekas': 'aki|accu bekas|baterai bekas', 'filter bekas': 'filter|filter oli' };
+Object.assign(SAMA, {
+  aman: 'ok|oke|baik|ya|y|v|sesuai|good|yes|ada|layak', 'tidak aman': 'tidak|t|x|no|n|tidak sesuai|tidak ok|not ok|rusak|buruk|ng|bad|tidak ada|tidak baik|tidak layak', 'tidak berlaku': 'n a|na|tidak perlu|tdk berlaku|not applicable',
+  'haul truck / dump truck': 'dump truck|haul truck|dt|hd|hauler|dumptruck', excavator: 'exca|excavator|ekskavator|pc|ex', bulldozer: 'dozer|buldoser|buldozer', 'wheel loader / grader': 'wheel loader|loader|grader|motor grader', 'water truck / fuel truck': 'water truck|fuel truck|wt|ft', 'kendaraan ringan (lv)': 'lv|light vehicle|mobil|kendaraan ringan|pickup', 'genset / pompa / kompresor': 'genset|pompa|kompresor|pump|compressor|generator',
+  'front loading': 'front|loading point|front penambangan|pit', 'jalan hauling': 'hauling|jalan tambang|haul road|jalan angkut', 'disposal / dumping': 'disposal|dumping|dumping area|waste dump', 'workshop dan area ban': 'workshop|bengkel|area ban|tyre bay', 'gudang b3 dan bbm': 'gudang b3|b3|gudang bbm|fuel station|bbm|tps b3', 'tangki air dan jalur pipa': 'tangki air|jalur pipa|water tank|pipa', 'kolam pengendap dan sump': 'kolam|sump|settling pond|kolam pengendap', 'kantor, mess, dan bangunan site': 'kantor|mess|office|camp|bangunan',
+  inspeksi: 'inspection|inspeksi area', pelatihan: 'training|induksi|sosialisasi', rapat: 'meeting|rapat k3|safety meeting', audit: 'audit smkp|audit internal', simulasi: 'drill|emergency drill|tanggap darurat', perawatan: 'maintenance|servis|service|pm'
+});
+const HASIL_BURUK = { p2h: 'Rusak', inspeksi: 'Tidak aman' };
+// Rusak punya arti sama di P2H; "ya/ok" untuk pilihan Baik.
+SAMA.baik += '|oke|ya|y|v|sesuai|yes|ada|berfungsi|aman'; SAMA.rusak += '|tidak|t|x|no|n|tidak sesuai|tidak ok|not ok|ng|tidak berfungsi|tidak aman|tidak ada';
+const rapi = s => String(s ?? '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const TRI = k => M[k].f.find(f => f[2] === 'tri'), DAFTAR = { p2h: () => P2H, inspeksi: () => AREA }, butirJenis = (k, j) => (DAFTAR[k]()[j] || []).map(b => butir(b)[0]);
+const kosongSel = v => v === undefined || v === null || String(v).trim() === '' || String(v).trim() === '-';
+const bidangImpor = k => M[k].f.filter(f => !['tri', 'cen', 'poin', 'langkah'].includes(f[2]));
+let IM = null;
+
+const BULAN = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'], BLN2 = { may: 4, aug: 7, agt: 7, ags: 7, oct: 9, dec: 11, nop: 10, peb: 1 };
+function bacaTanggal(v, geser = 0) {
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v).trim())) { const n = Math.floor(+v) + geser; return n > 18000 && n < 80000 ? new Date(Date.UTC(1899, 11, 30) + n * 864e5).toISOString().slice(0, 10) : null; }
+  const s = String(v).trim().toLowerCase(); let m, y, b, h;
+  if (m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[t ].*)?$/)) [, y, b, h] = m;
+  else if (m = s.match(/^(?:[a-z']+,?\s+)?(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d{2})(?: .*)?$/)) [, h, b, y] = m;
+  else if (m = s.match(/^(?:[a-z']+,?\s+)?(\d{1,2})[-/. ]+([a-z]{3,9})[-/., ]+(\d{4}|\d{2})$/)) { h = m[1]; y = m[3]; const n = m[2].slice(0, 3), i = BULAN.indexOf(n); b = (i < 0 ? BLN2[n] ?? -1 : i) + 1; }
+  else return null;
+  y = +y < 100 ? 2000 + +y : +y; const d = new Date(Date.UTC(y, b - 1, +h));
+  return y > 1949 && y < 2119 && d.getUTCMonth() === b - 1 && d.getUTCDate() === +h ? d.toISOString().slice(0, 10) : null;
+}
+function bacaAngka(v) {
+  if (typeof v === 'number') return isFinite(v) && v >= 0 ? String(+v.toFixed(4)) : null;
+  let s = String(v).trim().replace(/\s*(kg|buah|pcs|unit|orang|jam|hari|bh|ea)\.?$/i, '').replace(/\s/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); else s = s.replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(s) ? String(+s) : null;
+}
+function bacaJam(v) {
+  if (typeof v === 'number') { const n = Math.round(v % 1 * 1440) % 1440; return `${pad(Math.floor(n / 60))}:${pad(n % 60)}`; }
+  const m = String(v).trim().match(/^(\d{1,2})[:.](\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? `${pad(m[1])}:${m[2]}` : null;
+}
+const bacaTeks = v => typeof v === 'number' ? (Number.isInteger(v) ? BigInt(v).toString() : String(v)) : String(v).trim();
+function bacaPilihan(v, x) {
+  const s = rapi(v); if (!s) return null;
+  return x.find(o => rapi(o) === s || o.toLowerCase() === String(v).trim().toLowerCase()) || x.find(o => (SAMA[o.toLowerCase()] || '').split('|').includes(s))
+    || x.filter(o => o !== 'Lainnya').find(o => [rapi(o), ...(SAMA[o.toLowerCase()] || '').split('|')].some(z => z.length > 2 && !['tidak baik', 'tidak layak'].includes(z) && s.startsWith(z + ' '))) || null;
+}
+/* Cocokkan judul kolom dengan isian aplikasi. */
+function cocok(k, judul) {
+  const pasang = [], J = judul.map(rapi), hasil = {}, pakai = new Set(); let nilai = 0;
+  const cek = {}, unik = DAFTAR[k] ? [...new Set(Object.keys(DAFTAR[k]()).flatMap(j => butirJenis(k, j)))] : [];
+  J.forEach((j, i) => { const b = j.length > 5 && unik.find(b => rapi(b) === j || j.length > 14 && rapi(b).startsWith(j)); if (b && !(b in cek)) { cek[b] = i; pakai.add(i); nilai += 50; } });
+  if (DAFTAR[k]) { const i = J.findIndex((j, i) => !pakai.has(i) && (j === 'daftar periksa' || j === 'checklist')); if (i >= 0) { cek._teks = i; pakai.add(i); } }
+  bidangImpor(k).forEach(([n, l]) => { const kata = [rapi(l), ...(IMPOR[k].lain[n] || '').split('|')].filter(Boolean); J.forEach((j, i) => { if (!j || pakai.has(i)) return; const p = kata.indexOf(j); let s = p === 0 ? 100 : p > 0 ? 90 - p : 0; if (!s) { const q = kata.find(z => z.length > 3 && ` ${j} `.includes(` ${z} `)); if (q) s = 20 + q.length; } if (s) pasang.push([s, n, i]); }); });
+  pasang.sort((a, b) => b[0] - a[0]).forEach(([s, n, i]) => { if (n in hasil || pakai.has(i)) return; hasil[n] = i; pakai.add(i); nilai += s; });
+  return { peta: hasil, cek, nilai, n: Object.keys(hasil).length };
+}
+function cariJudul(k, l) {
+  let t = { n: 0, nilai: 0, judul: 0, peta: {}, cek: {} };
+  l.baris.slice(0, 20).forEach((r, i) => { const c = cocok(k, Array.from(r)); if (c.n > t.n || c.n === t.n && c.nilai > t.nilai) t = { ...c, judul: i }; });
+  Object.assign(l, t); l.nButir = Object.keys(t.cek).length;
+  // Nama lembar template = jenis area atau alat, dipakai bila tidak ada kolomnya.
+  if (DAFTAR[k]) l.jenis = Object.keys(DAFTAR[k]()).find(j => rapi(j).slice(0, 28).startsWith(rapi(l.nama).slice(0, 28)) && rapi(l.nama).length > 4) || null;
+  // Tanpa nama lembar dan tanpa kolom jenis (misalnya CSV): tebak dari judul butirnya.
+  if (DAFTAR[k] && !l.jenis && !('jenis' in l.peta)) { const n = j => butirJenis(k, j).filter(b => b in l.cek).length, j = Object.keys(DAFTAR[k]()).sort((a, b) => n(b) - n(a))[0]; if (n(j) > 2) l.jenis = j; }
+}
+const aktif = () => IM.l < 0 ? IM.lembar.filter(l => l.ikut) : [IM.lembar[IM.l]];
+const cadangan = (k, [n, , t, x]) => t !== 'select' ? '' : IMPOR[k].wajib.includes(n) ? '' : x.includes('Lainnya') ? 'Lainnya' : x[0];
+const cap = (k, o) => bidangImpor(k).map(([n]) => String(o[n] ?? '').trim().toLowerCase()).join('\u0001');
+function bacaCek(k, l, r, jenis, salah) {
+  const y = TRI(k)[4], boleh = butirJenis(k, jenis), c = {}, isi = (b, v) => { const t = String(v).trim(), h = /^[✓✔√]$/.test(t) ? y[0] : /^[✗✘×]$/.test(t) ? y[1] : /^n\/?a$/i.test(t) ? y[2] : bacaPilihan(v, y); if (!h) salah.push(`${b}: "${bacaTeks(v).slice(0, 30)}" tidak dikenali`); else c[b] = h; };
+  boleh.forEach(b => { if (b in l.cek && !kosongSel(r[l.cek[b]])) isi(b, r[l.cek[b]]); });
+  if ('_teks' in l.cek) String(r[l.cek._teks] ?? '').split(';').forEach(p => { const i = p.lastIndexOf(':'), b = boleh.find(b => rapi(b) === rapi(p.slice(0, i))); if (i > 0 && b && !(b in c)) isi(b, p.slice(i + 1)); });
+  return Object.fromEntries(boleh.filter(b => c[b]).map(b => [b, c[b]]));
+}
+function olah() {
+  const { k } = IM, f = bidangImpor(k), ada = new Set(db[k].map(o => cap(k, o))), hasil = { ok: [], salah: [], ganda: 0, catat: [], buruk: 0, kurang: 0 }, banyak = aktif().length > 1;
+  aktif().forEach(L => L.baris.slice(L.judul + 1).forEach(r => {
+    const no = banyak ? `${L.nama}, ${r.no}` : r.no, terisi = f.filter(([n]) => n in L.peta && !kosongSel(r[L.peta[n]]));
+    if (!terisi.length) return;
+    const o = {}, s = [], cat = [];
+    f.forEach(b => {
+      const [n, l, t, x] = b, v = n in L.peta ? r[L.peta[n]] : '';
+      if (kosongSel(v)) { if (n === 'jenis' && L.jenis) o[n] = L.jenis; else if (IMPOR[k].wajib.includes(n)) s.push(`${l} kosong`); else if (t === 'select') o[n] = cadangan(k, b); return; }
+      let h = t === 'date' ? bacaTanggal(v, IM.geser1904) : t === 'number' ? bacaAngka(v) : t === 'time' ? bacaJam(v) : t === 'select' ? bacaPilihan(v, x) : bacaTeks(v);
+      if (t === 'tel' && /^8\d{7,}$/.test(h)) h = '0' + h; // Excel membuang angka 0 di depan nomor HP
+      if (h === null && t === 'select' && x.includes('Lainnya')) { h = 'Lainnya'; o._asal = bacaTeks(v); }
+      else if (h === null && n === 'status') { h = x[0]; cat.push(`status "${bacaTeks(v)}" dianggap ${x[0]}`); }
+      if (h === null) s.push(`${l} "${bacaTeks(v).slice(0, 40)}" tidak dikenali`); else o[n] = h;
+    });
+    if (o._asal) { const ke = { sertifikat: 'catatan', inventaris: 'rincian', limbah: 'sumber', jadwal: 'catatan' }[k]; o[ke] = [o._asal, o[ke]].filter(Boolean).join(', '); delete o._asal; }
+    if (DAFTAR[k] && o.jenis) {
+      o.cek = bacaCek(k, L, r, o.jenis, s);
+      if (!Object.keys(o.cek).length && !s.length) s.push('hasil daftar periksa tidak ditemukan');
+    }
+    if (s.length) return hasil.salah.push([no, s.join('; ')]);
+    const c = cap(k, o); if (ada.has(c)) return hasil.ganda++; ada.add(c);
+    if (o.cek) { hasil.buruk += Object.values(o.cek).filter(v => v === HASIL_BURUK[k]).length; if (Object.keys(o.cek).length < butirJenis(k, o.jenis).length) hasil.kurang++; }
+    cat.forEach(z => hasil.catat.push([no, z])); hasil.ok.push(o);
+  }));
+  return hasil;
+}
+const GALAT = { xls: 'File ini format Excel lama (.xls). Buka di Excel, pilih Simpan Sebagai, lalu pilih .xlsx.', besar: 'File terlalu besar. Pecah menjadi beberapa file yang lebih kecil.', lama: 'Browser ini belum bisa membaca .xlsx. Perbarui browsernya, atau simpan file sebagai CSV.' };
+const MAKS_IMPOR = 3000;
+async function terimaFile(k, file) {
+  try {
+    const { lembar, geser1904 } = await Excel.baca(file), isi = lembar.filter(l => l.baris.some(r => Array.from(r).some(v => !kosongSel(v))));
+    if (!isi.length) throw Error('kosong');
+    isi.forEach(l => cariJudul(k, l));
+    IM = { k, nama: file.name, lembar: isi, geser1904 };
+    const terbaik = isi.reduce((a, l, i) => l.nButir * 10 + l.n > isi[a].nButir * 10 + isi[a].n ? i : a, 0);
+    // Bila beberapa lembar berisi butir (template dan hasil unduhan), semuanya dibaca sekaligus.
+    if (DAFTAR[k]) isi.forEach(l => { l.ikut = l.nButir > 0 && l.n > 1 && l.baris.length > l.judul + 1; });
+    IM.l = DAFTAR[k] && isi.filter(l => l.ikut).length > 1 ? -1 : terbaik;
+  } catch (e) { IM = { k, galat: GALAT[e.message] || (e.message === 'kosong' ? 'File ini kosong.' : 'File ini tidak bisa dibaca. Pastikan formatnya .xlsx atau .csv dan tidak dikunci kata sandi.') }; }
+  impor(k); scrollTo(0, 0);
+}
+function impor(k) {
+  if (!IMPOR[k]) return layar('Impor dari Excel', `<p class="mut">Pilih jenis data yang mau dimasukkan.</p><div class="panel">${Object.keys(IMPOR).map(x => `<a href="#/${x}/impor">${kotakIkon(x)}<span class="isi"><b>${M[x].nama}</b><span class="mut">${bidangImpor(x).slice(0, 4).map(f => f[1].replace(/\?$/, '')).join(', ')}</span></span>${PANAH}</a>`).join('')}</div><p class="mut">Izin kerja, JSA, dan P5M diisi langsung di aplikasi.</p>`, '#/profil');
+  if (IM && IM.k !== k) IM = null;
+  const m = M[k], pilih = (teks, kelas = '') => `<label class="btn ${kelas}" for="berkas">${teks}</label><input id="berkas" data-k="${k}" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sembunyi">`;
+  if (IM?.selesai) return layar('Impor selesai', `<div class="box oke"><h3>${IM.selesai} data masuk ke ${m.nama}</h3><p>${IM.nTemuan ? IM.nTemuan + ' temuan baru ikut dibuat. ' : ''}Data lama tidak berubah.</p></div><div class="aksi"><a class="btn" href="#/${k}">Lihat datanya</a><button class="btn dua" data-a="batalImpor">Batalkan impor ini</button></div>`, '#/' + k);
+  if (!IM || IM.galat) return layar('Impor ' + m.nama, `${IM?.galat ? `<div class="box mer" role="alert"><h3>File belum bisa dipakai</h3><p>${IM.galat}</p></div>` : ''}
+  <div class="card"><h3>Sudah punya file Excel?</h3><p>${DAFTAR[k] ? 'Satu baris satu pemeriksaan, satu kolom satu butir. Judul butirnya harus sama dengan di aplikasi, jadi paling aman pakai template.' : 'Judul kolom tidak harus sama. Nanti bisa kamu cocokkan sebelum datanya masuk.'}</p>${pilih('Pilih file Excel atau CSV')}</div>
+  <div class="card"><h3>Belum punya?</h3><p>Unduh template, isi di Excel, lalu pilih filenya di atas.${DAFTAR[k] ? ' Tiap jenis ' + (k === 'p2h' ? 'alat' : 'area') + ' punya lembar sendiri.' : ''}</p><button class="btn dua" data-a="template" data-k="${k}">Unduh template Excel</button></div>
+  <p class="mut">File dibaca di perangkat ini saja dan tidak dikirim ke mana pun.</p>`, '#/' + k);
+  const f = bidangImpor(k), L = IM.lembar[Math.max(0, IM.l)], J = Array.from(L.baris[L.judul] || []), lebar = Math.max(...L.baris.slice(L.judul, L.judul + 50).map(r => r.length)), h = olah(), lebih = h.ok.length > MAKS_IMPOR, kurang = IM.l < 0 ? [] : f.filter(b => IMPOR[k].wajib.includes(b[0]) && !(b[0] in L.peta) && !(b[0] === 'jenis' && L.jenis)), nB = DAFTAR[k] && L.jenis ? butirJenis(k, L.jenis).length : 0;
+  const kol = Array.from({ length: lebar }, (_, i) => [i, kosongSel(J[i]) ? 'Kolom ' + Excel.huruf(i) : bacaTeks(J[i]).slice(0, 60)]), tampil = f.filter(b => aktif().some(l => b[0] in l.peta) || b[0] === 'jenis' && aktif().some(l => l.jenis));
+  layar('Cek sebelum masuk', `<div class="kepala"><h2>${esc(IM.nama)}</h2><span class="mut">Masuk ke ${m.nama}</span></div>
+  ${IM.lembar.length > 1 ? `<div class="card"><label class="f" for="lembar">Lembar (sheet)<select id="lembar">${DAFTAR[k] && IM.lembar.filter(l => l.ikut).length > 1 ? `<option value="-1"${IM.l < 0 ? ' selected' : ''}>Semua lembar yang berisi data (${IM.lembar.filter(l => l.ikut).length})</option>` : ''}${IM.lembar.map((l, i) => `<option value="${i}"${i === IM.l ? ' selected' : ''}>${esc(l.nama)}</option>`).join('')}</select></label></div>` : ''}
+  <div class="ring tiga"><div><b>${h.ok.length}</b>siap masuk</div><div class="${h.salah.length ? 'awas' : ''}"><b>${h.salah.length}</b>perlu diperbaiki</div><div><b>${h.ganda}</b>sudah ada, dilewati</div></div>
+  ${kurang.length ? `<div class="box mer"><h3>Kolom wajib belum dicocokkan</h3><p>Pilih kolom untuk: ${kurang.map(b => b[1]).join(', ')}.</p></div>` : ''}
+  ${h.kurang ? `<div class="box or"><h3>${h.kurang} pemeriksaan belum lengkap</h3><p>Butir yang kosong tidak dianggap aman. Statusnya nanti "Belum lengkap" sampai kamu isi.</p></div>` : ''}
+  ${h.buruk ? `<div class="card"><label class="cen"><input type="checkbox" id="buatTemuan"${IM.temuan ? ' checked' : ''}><span>Buat juga ${h.buruk} temuan dari butir yang ${HASIL_BURUK[k].toLowerCase()}<br><span class="mut">Centang bila masalahnya belum diperbaiki. Untuk data lama, biarkan kosong.</span></span></label></div>` : ''}
+  ${IM.l < 0 ? '' : `<h2>Cocokkan kolom</h2>${DAFTAR[k] ? `<p class="mut">${L.nButir - ('_teks' in L.cek ? 1 : 0)} kolom butir dikenali${nB ? ` dari ${nB}` : ''}.</p>` : ''}<div class="card isian">${f.map(b => { const c = cadangan(k, b); return `<label class="f" for="p-${b[0]}">${b[1]}${IMPOR[k].wajib.includes(b[0]) ? ' *' : ''}<select id="p-${b[0]}" data-peta="${b[0]}"><option value="">${b[0] === 'jenis' && L.jenis ? 'Dikenali: ' + L.jenis : c ? 'Tidak ada, isi: ' + c : 'Tidak ada'}</option>${kol.map(([i, t]) => `<option value="${i}"${L.peta[b[0]] === i ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; }).join('')}</div>`}
+  ${h.ok.length ? `<h2>Contoh hasil</h2><div class="card scroll"><table class="intip"><tr>${tampil.map(b => `<th>${b[1]}</th>`).join('')}</tr>${h.ok.slice(0, 5).map(o => `<tr>${tampil.map(b => `<td>${esc(b[2] === 'date' ? (o[b[0]] ? indo(o[b[0]]) : '') : o[b[0]] ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}
+  ${h.salah.length ? `<h2>Baris yang tidak ikut masuk</h2><div class="card"><table>${h.salah.slice(0, 20).map(([n, s]) => `<tr><td style="white-space:nowrap">${typeof n === 'number' ? 'Baris ' + n : esc(n)}</td><td>${esc(s)}</td></tr>`).join('')}</table>${h.salah.length > 20 ? `<p class="mut">dan ${h.salah.length - 20} baris lain.</p>` : ''}</div>` : ''}
+  ${h.catat.length ? `<h2>Perlu kamu tahu</h2><div class="card"><table>${h.catat.slice(0, 10).map(([n, s]) => `<tr><td style="white-space:nowrap">${typeof n === 'number' ? 'Baris ' + n : esc(n)}</td><td>${esc(s)}</td></tr>`).join('')}</table>${h.catat.length > 10 ? `<p class="mut">dan ${h.catat.length - 10} baris lain.</p>` : ''}</div>` : ''}
+  ${lebih ? `<div class="box or"><h3>Maksimal ${MAKS_IMPOR.toLocaleString('id-ID')} baris sekali impor</h3><p>Pecah filenya menjadi beberapa bagian.</p></div>` : ''}
+  <div class="aksi">${h.ok.length && !lebih && !kurang.length ? `<button class="btn" data-a="masukkan">Masukkan ${h.ok.length} data</button>` : ''}${pilih('Pilih file lain', 'dua')}</div>`, '#/' + k);
+}
+function masukkan() {
+  const { k, temuan } = IM, h = olah(), ids = [], lama = db[k], lamaT = db.temuan;
+  db[k] = [...lama, ...h.ok.map(o => { const id = idBaru(); ids.push(id); return { ...o, id, impor: tgl() }; })];
+  if (temuan) db.temuan = [...db.temuan, ...db[k].slice(lama.length).flatMap(o => TRI(k)[3](o).map(butir).filter(([b]) => o.cek[b] === HASIL_BURUK[k]).map(([b, c]) => { const id = idBaru(); ids.push(id); return { id, dari: o.id, butir: b, tanggal: o.tanggal, isi: 'Tidak sesuai: ' + b, lokasi: M[k].sumber(o), tingkat: c ? 'Tinggi' : 'Sedang', tindakan: '', pic: '', tenggat: geser(tgl(), c ? 1 : 7), status: 'Terbuka' }; }))];
+  simpan();
+  if (!simpanBisa) { db[k] = lama; db.temuan = lamaT; simpan(); toast('Penyimpanan perangkat penuh. Tidak ada data yang masuk.'); return; }
+  IM = { k, selesai: h.ok.length, nTemuan: ids.length - h.ok.length, ids: new Set(ids) }; impor(k); scrollTo(0, 0);
+}
+function batalImpor() { const { k, ids } = IM; db[k] = db[k].filter(o => !ids.has(o.id)); db.temuan = db.temuan.filter(o => !ids.has(o.id)); simpan(); IM = null; impor(k); toast('Impor dibatalkan. Data kembali seperti semula.'); }
+/* Template dan unduhan memakai judul kolom yang sama, jadi hasil unduhan bisa diimpor lagi. */
+const unduhXlsx = (nama, blob) => unduh(nama, blob, blob.type);
+const idx = (a, uji) => a.flatMap((b, i) => uji(b) ? [i] : []), judulKolom = b => b[1].replace(/\?$/, '');
+const kopExcel = (k, ket) => [[M[k].nama, 'besar'], [[db.profil.perusahaan, db.profil.site].filter(Boolean).join(' · ') || NAMA, 'kecil'], [ket, 'kecil']];
+function template(k) {
+  const f = bidangImpor(k).filter(b => !(DAFTAR[k] && b[0] === 'jenis')), pil = f.filter(b => b[2] === 'select').map(b => [judulKolom(b), b[3]]); if (DAFTAR[k]) pil.push(['Hasil', TRI(k)[4]]);
+  const acu = n => { const i = pil.findIndex(p => p[0] === n), h = Excel.huruf(i); return `Pilihan!$${h}$2:$${h}$${pil[i][1].length + 1}`; }, bint = b => judulKolom(b) + (IMPOR[k].wajib.includes(b[0]) ? ' *' : '');
+  const satu = (nama, butirnya = []) => { const kol = [...f.filter(b => b[0] !== 'catatan'), ...butirnya.map(b => ['', b, 'butir']), ...f.filter(b => b[0] === 'catatan')]; return { nama, baris: [kol.map(b => b[2] === 'butir' ? b[1] : bint(b))], kosong: 40, lebar: kol.map(b => b[2] === 'butir' ? 18 : b[2] === 'area' ? 38 : 20), tgl: idx(kol, b => b[2] === 'date'), angka: idx(kol, b => b[2] === 'number'), pilihan: kol.flatMap((b, i) => b[2] === 'select' ? [[i, acu(judulKolom(b))]] : b[2] === 'butir' ? [[i, acu('Hasil')]] : []) }; };
+  const L = DAFTAR[k] ? Object.keys(DAFTAR[k]()).map(j => satu(j, butirJenis(k, j))) : [satu(M[k].nama)];
+  if (pil.length) L.push({ nama: 'Pilihan', baris: [pil.map(p => 'Pilihan ' + p[0]), ...Array.from({ length: Math.max(...pil.map(p => p[1].length)) }, (_, i) => pil.map(p => p[1][i] ?? ''))], lebar: pil.map(() => 30) });
+  unduhXlsx(`template-${k}.xlsx`, Excel.tulis(L));
+}
+
+/* ---- Cek dulu sebelum unduh ke Excel ---- */
+let EK = null;
+const WARNA = { ok: 'ok', or: 'or', mer: 'mer' };
+const punyaTanggal = k => M[k].f.some(f => f[0] === 'tanggal');
+function dataEkspor() {
+  const { k, dari, sampai, grup } = EK;
+  return [...db[k]].filter(o => (!punyaTanggal(k) || (!dari || (o.tanggal || '') >= dari) && (!sampai || (o.tanggal || '9') <= sampai)) && (!grup || (['mer', 'or'].includes(M[k].status(o)[1]) ? 'perlu' : 'beres') === grup)).sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
+}
+// Isian penting yang masih kosong, supaya bisa dilengkapi sebelum laporannya dikirim.
+const PENTING = { temuan: ['lokasi', 'tindakan', 'pic', 'tenggat'], sertifikat: ['nomor', 'sampai'], inventaris: ['jumlah'], limbah: ['sumber', 'tenggat'], insiden: ['sebab', 'tindakan'], jadwal: ['pic'], p5m: ['hadir'] };
+const bolong = (k, o) => [...M[k].f.filter(b => (PENTING[k] || []).includes(b[0]) || M[k].wajib.includes(b[0])).filter(b => kosongSel(o[b[0]]) && !(k === 'limbah' && b[0] === 'tenggat' && o.keluar)).map(judulKolom), ...(DAFTAR[k] ? [butirJenis(k, o.jenis).filter(b => !o.cek?.[b]).length].filter(Boolean).map(n => n + ' butir daftar periksa') : [])];
+const ringkas = (b, v) => b[2] === 'langkah' ? (v || []).map((r, i) => `${i + 1}. ${r.apa || ''} | Bahaya: ${r.bahaya || ''} | Risiko: ${skor(r) || '-'} | Kendali: ${r.kendali || ''}`).join('\n') : b[2] === 'cen' ? Object.entries(v || {}).map(([a, x]) => `${a}: ${x ? 'Ya' : 'Belum'}`).join('\n') : v ?? '';
+function susunEkspor(k, data) {
+  const dasar = M[k].f.filter(b => !['tri', 'poin'].includes(b[2])), kop = kopExcel(k, `${EK.dari || EK.sampai ? `Periode ${EK.dari ? indo(EK.dari) : 'awal'} sampai ${EK.sampai ? indo(EK.sampai) : 'sekarang'}` : 'Semua data'} · ${data.length} data · diunduh ${indo(tgl())}`);
+  const lem = (nama, isi, kol) => { const semua = [...kol, ['', kol.some(b => b[0] === 'status') ? 'Kondisi saat ini' : 'Status', 'status']]; return { nama, kop, saring: true, rapi: true, baris: [semua.map(judulKolom), ...isi.map(o => semua.map(b => b[2] === 'status' ? M[k].status(o)[0] : b[2] === 'butir' ? o.cek?.[b[1]] ?? '' : b[2] === 'buruk' ? hitung(o, HASIL_BURUK[k]) : ringkas(b, o[b[0]])))], lebar: semua.map(b => b[2] === 'butir' ? 17 : ['langkah', 'cen'].includes(b[2]) ? 52 : b[2] === 'area' ? 38 : b[2] === 'date' ? 13 : ['number', 'buruk', 'time'].includes(b[2]) ? 12 : 22), tgl: idx(semua, b => b[2] === 'date'), angka: idx(semua, b => ['number', 'buruk'].includes(b[2])), warna: (y, x) => { const b = semua[x], o = isi[y]; return b[2] === 'status' ? WARNA[M[k].status(o)[1]] : b[2] === 'butir' ? o.cek?.[b[1]] === HASIL_BURUK[k] ? 'mer' : '' : ''; } }; };
+  if (!DAFTAR[k]) return [lem(M[k].nama, data, dasar)];
+  const cat = dasar.filter(b => b[0] === 'catatan'), dep = dasar.filter(b => b[0] !== 'catatan');
+  return [lem('Ringkasan', data, [...dep, ['', 'Jumlah ' + HASIL_BURUK[k].toLowerCase(), 'buruk'], ...cat]), ...Object.keys(DAFTAR[k]()).filter(j => data.some(o => o.jenis === j)).map(j => lem(j, data.filter(o => o.jenis === j), [...dep, ...butirJenis(k, j).map(b => ['', b, 'butir']), ...cat]))];
+}
+function ekspor(k) {
+  if (!EK || EK.k !== k) EK = { k, dari: '', sampai: '', grup: '' };
+  const m = M[k], d = dataEkspor(), lem = susunEkspor(k, d)[0], kurang = d.map(o => [o, bolong(k, o)]).filter(x => x[1].length), T = punyaTanggal(k);
+  layar('Cek sebelum unduh', `<div class="kepala"><h2>${m.nama} ke Excel</h2></div>
+  <div class="card isian">${T ? `<label class="f" for="e-dari">Dari tanggal<input id="e-dari" data-ek="dari" type="date" value="${EK.dari}"></label><label class="f" for="e-sampai">Sampai tanggal<input id="e-sampai" data-ek="sampai" type="date" value="${EK.sampai}"></label>` : ''}<label class="f" for="e-grup">Data yang diunduh<select id="e-grup" data-ek="grup">${[['', 'Semua'], ['perlu', 'Perlu tindakan'], ['beres', 'Beres']].map(([v, t]) => `<option value="${v}"${EK.grup === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  <div class="ring tiga"><div><b>${d.length}</b>akan diunduh</div><div><b>${d.length - kurang.length}</b>sudah lengkap</div><div class="${kurang.length ? 'awas' : ''}"><b>${kurang.length}</b>belum lengkap</div></div>
+  ${kurang.length ? `<h2>Belum lengkap</h2><p class="mut">Ketuk untuk melengkapi. Boleh juga langsung diunduh.</p><div class="panel">${kurang.slice(0, 8).map(([o, b]) => `<a href="#/${k}/${o.id}/ubah"><span class="isi"><b>${esc(m.judul(o))}</b><span class="mut">Kosong: ${esc(b.join(', '))}</span></span>${PANAH}</a>`).join('')}</div>${kurang.length > 8 ? `<p class="mut">dan ${kurang.length - 8} lainnya.</p>` : ''}` : ''}
+  ${d.length ? `<h2>Tampilan di Excel</h2><div class="card scroll excel"><table>${lem.baris.slice(0, 9).map((r, y) => `<tr>${r.map((v, x) => { const c = y ? lem.warna(y - 1, x) : ''; return `<t${y ? 'd' : 'h'}${c ? ` class="w-${c}"` : ''}>${esc(lem.tgl.includes(x) && y && v ? indo(v) : v)}</t${y ? 'd' : 'h'}>`; }).join('')}</tr>`).join('')}</table></div>${d.length > 8 ? `<p class="mut">8 dari ${d.length} baris ditampilkan.</p>` : ''}${DAFTAR[k] ? `<p class="mut">Rincian tiap butir ada di lembar terpisah per jenis ${k === 'p2h' ? 'alat' : 'area'}.</p>` : ''}<button class="btn" data-a="xlsx" data-k="${k}">Unduh ${d.length} data ke Excel</button>` : '<div class="card">Tidak ada data yang cocok dengan pilihan di atas.</div>'}`, '#/' + k);
+}
+const eksporXlsx = k => unduhXlsx(`${k}-${tgl()}.xlsx`, Excel.tulis(susunEkspor(k, dataEkspor())));
 const NAMA = 'Siaga Tambang', KUNCI = 'siaga-tambang-v1';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -217,7 +532,7 @@ const jamNow = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 const geser = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return tgl(d); };
 const selisih = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 const indo = s => /^\d{4}-\d\d-\d\d/.test(s || '') ? new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : (s || '-');
-const KOSONG = () => ({ profil: {}, draf: {}, smkp: {}, p2h: [], inspeksi: [], temuan: [], izin: [], jsa: [], insiden: [], p5m: [], limbah: [], sertifikat: [], inventaris: [], jam: [], kontak: [], kuis: [] });
+const KOSONG = () => ({ profil: {}, draf: {}, smkp: {}, p2h: [], inspeksi: [], temuan: [], izin: [], jsa: [], insiden: [], p5m: [], jadwal: [], limbah: [], sertifikat: [], inventaris: [], jam: [], kontak: [], kuis: [] });
 let simpanBisa = true, db = KOSONG();
 try { db = Object.assign(KOSONG(), JSON.parse(localStorage.getItem(KUNCI) || '{}')); localStorage.setItem(KUNCI + '-uji', '1'); localStorage.removeItem(KUNCI + '-uji'); } catch (e) { simpanBisa = false; }
 function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(db)); simpanBisa = true; } catch (e) { simpanBisa = false; toast('Data gagal disimpan di perangkat ini. Unduh cadangan sekarang.'); } }
@@ -244,6 +559,9 @@ const IK = {
   beranda: '<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',
   laporan: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/>',
   profil: '<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>',
+  kalender: '<path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/>',
+  jadwal: '<path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  impor: '<path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/>',
   catat: '<path d="M12 5v14M5 12h14"/>',
   sponsor: '<path d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/>'
 };
@@ -256,7 +574,8 @@ const sudahLewat = t => t.status !== 'Selesai' && t.tenggat && t.tenggat < tgl()
 const habis = z => (z.sampaiTgl + 'T' + (z.sampaiJam || '23:59')) < tgl() + 'T' + jamNow();
 const skor = r => (+r.p || 0) * (+r.d || 0);
 const tingkat = s => s >= 15 ? ['Sangat tinggi', 'mer'] : s >= 10 ? ['Tinggi', 'or'] : s >= 5 ? ['Sedang', 'or'] : s ? ['Rendah', 'ok'] : ['Belum dinilai', ''];
-const statusP2H = o => { const k = (P2H[o.jenis] || []).map(butir); return k.some(([t, c]) => c && o.cek?.[t] === 'Rusak') ? ['Jangan dioperasikan', 'mer'] : hitung(o, 'Rusak') ? ['Perlu perbaikan', 'or'] : ['Layak operasi', 'ok']; };
+const belumLengkap = (o, d) => { const n = d.filter(b => !o.cek?.[butir(b)[0]]).length; return o.impor && n ? [`Belum lengkap (${d.length - n} dari ${d.length})`, 'or'] : null; };
+const statusP2H = o => { const k = (P2H[o.jenis] || []).map(butir); return k.some(([t, c]) => c && o.cek?.[t] === 'Rusak') ? ['Jangan dioperasikan', 'mer'] : hitung(o, 'Rusak') ? ['Perlu perbaikan', 'or'] : belumLengkap(o, P2H[o.jenis] || []) || ['Layak operasi', 'ok']; };
 const statusIzin = o => o.status === 'Ditutup' ? ['Ditutup', ''] : (IZIN[o.jenis] || []).some(t => !o.syarat?.[t]) ? ['Belum layak terbit', 'mer'] : habis(o) ? ['Masa berlaku habis', 'or'] : ['Berlaku', 'ok'];
 const LIMA = ['Benar-benar terjadi, tidak disengaja', 'Mencederai pekerja tambang atau orang yang diberi izin KTT/PTL', 'Akibat kegiatan pertambangan, pengolahan, atau penunjangnya', 'Terjadi pada jam kerja atau saat orang itu diberi izin', 'Terjadi di wilayah pertambangan atau wilayah proyek'];
 const kecelakaanTambang = o => LIMA.every(t => o.unsur?.[t]);
@@ -271,7 +590,7 @@ const urutTanggal = (a, b) => (a.sampai || '9').localeCompare(b.sampai || '9');
 
 const M = {
   p2h: { nama: 'P2H alat', ket: 'Periksa unit sebelum jalan', satu: 'pemeriksaan', f: [...DASAR, ['jenis', 'Jenis alat', 'select', Object.keys(P2H)], ['unit', 'Nomor unit', 'text', 'Contoh: DT-102'], ['hm', 'HM / KM', 'number'], ['cek', 'Daftar periksa', 'tri', o => P2H[o.jenis], ['Baik', 'Rusak', 'Tidak berlaku']], ['catatan', 'Catatan kerusakan', 'area']], wajib: ['oleh', 'unit'], judul: o => `${o.unit} · ${o.jenis}`, status: statusP2H, sumber: o => `P2H ${o.unit}` },
-  inspeksi: { nama: 'Inspeksi area', ket: 'Front, hauling, workshop, mess', satu: 'inspeksi', f: [...DASAR, ['jenis', 'Area', 'select', Object.keys(AREA)], ['lokasi', 'Lokasi tepatnya', 'text', 'Contoh: Pit 2, sisi timur'], ['cek', 'Daftar periksa', 'tri', o => AREA[o.jenis], ['Aman', 'Tidak aman', 'Tidak berlaku']], ['catatan', 'Catatan', 'area']], wajib: ['oleh', 'lokasi'], judul: o => `${o.jenis} · ${o.lokasi}`, status: o => { const n = hitung(o, 'Tidak aman'); return n ? [n + ' temuan', 'or'] : ['Aman', 'ok']; }, sumber: o => `Inspeksi ${o.lokasi}` },
+  inspeksi: { nama: 'Inspeksi area', ket: 'Front, hauling, workshop, mess', satu: 'inspeksi', f: [...DASAR, ['jenis', 'Area', 'select', Object.keys(AREA)], ['lokasi', 'Lokasi tepatnya', 'text', 'Contoh: Pit 2, sisi timur'], ['cek', 'Daftar periksa', 'tri', o => AREA[o.jenis], ['Aman', 'Tidak aman', 'Tidak berlaku']], ['catatan', 'Catatan', 'area']], wajib: ['oleh', 'lokasi'], judul: o => `${o.jenis} · ${o.lokasi}`, status: o => { const n = hitung(o, 'Tidak aman'); return n ? [n + ' temuan', 'or'] : belumLengkap(o, AREA[o.jenis] || []) || ['Aman', 'ok']; }, sumber: o => `Inspeksi ${o.lokasi}` },
   temuan: { nama: 'Temuan', ket: 'Tindak lanjut sampai selesai', satu: 'temuan', f: [['tanggal', 'Tanggal ditemukan', 'date'], ['isi', 'Apa yang tidak aman?', 'area'], ['lokasi', 'Lokasi atau unit', 'text'], ['tingkat', 'Tingkat bahaya', 'select', ['Sedang', 'Rendah', 'Tinggi']], ['tindakan', 'Tindakan perbaikan', 'area'], ['pic', 'Penanggung jawab', 'text'], ['tenggat', 'Tenggat', 'date'], ['status', 'Status', 'select', ['Terbuka', 'Dikerjakan', 'Selesai']]], wajib: ['isi'], awal: () => ({ tenggat: geser(tgl(), 7) }), judul: o => o.isi, status: o => sudahLewat(o) ? ['Lewat tenggat', 'mer'] : [o.status, o.status === 'Selesai' ? 'ok' : 'or'], urut: (a, b) => (a.status === 'Selesai') - (b.status === 'Selesai') || (a.tenggat || '9').localeCompare(b.tenggat || '9') },
   izin: { nama: 'Izin kerja', ket: 'Panas, ketinggian, LOTO, lainnya', satu: 'izin', f: [['tanggal', 'Tanggal mulai', 'date'], ['mulai', 'Jam mulai', 'time'], ['sampaiTgl', 'Berlaku sampai tanggal', 'date'], ['sampaiJam', 'Berlaku sampai jam', 'time'], ['jenis', 'Jenis pekerjaan', 'select', Object.keys(IZIN)], ['pekerjaan', 'Uraian pekerjaan', 'area'], ['lokasi', 'Lokasi', 'text'], ['pelaksana', 'Pelaksana', 'text'], ['pengawas', 'Pengawas yang menyetujui', 'text'], ['syarat', 'Syarat aman', 'cen', o => IZIN[o.jenis]], ['status', 'Status', 'select', ['Aktif', 'Ditutup']]], wajib: ['pekerjaan', 'lokasi', 'pelaksana', 'pengawas', 'sampaiTgl'], awal: () => ({ mulai: jamNow(), sampaiTgl: tgl(), sampaiJam: '17:00' }), judul: o => `${o.jenis} · ${o.lokasi}`, status: statusIzin, ttd: ['Pelaksana', 'Pengawas', 'Petugas K3'] },
   jsa: { nama: 'JSA dan risiko', ket: 'Nilai bahaya tiap langkah', satu: 'JSA', f: [...DASAR, ['pekerjaan', 'Nama pekerjaan', 'text'], ['lokasi', 'Lokasi', 'text'], ['langkah', 'Langkah kerja', 'langkah']], wajib: ['oleh', 'pekerjaan'], judul: o => o.pekerjaan, status: o => { const m = Math.max(0, ...(o.langkah || []).map(skor)), t = tingkat(m); return [m ? `${t[0]} (${m})` : t[0], t[1]]; }, ttd: ['Penyusun', 'Pengawas'] },
@@ -281,6 +600,7 @@ const M = {
   sertifikat: { nama: 'SIO dan sertifikat', ket: 'Diingatkan sebelum habis', satu: 'sertifikat', f: [['pemilik', 'Nama pemegang atau alat', 'text', 'Contoh: Budi, atau Crane CR-01'], ['jenis', 'Jenis', 'select', ['SIO operator', 'SIMPER / KIMPER', 'POP / POM / POU', 'Ahli K3', 'Juru las', 'Petugas P3K', 'Petugas pemadam', 'Pemeriksaan kesehatan (MCU)', 'Uji alat (riksa uji)', 'Lainnya']], ['nomor', 'Nomor sertifikat', 'text'], ['sampai', 'Berlaku sampai', 'date'], ['catatan', 'Catatan', 'area']], wajib: ['pemilik', 'sampai'], judul: o => `${o.pemilik} · ${o.jenis}`, status: statusSertifikat, bawah: o => 'Berlaku sampai ' + indo(o.sampai), urut: urutTanggal },
   inventaris: { nama: 'APD dan APAR', ket: 'Stok, kondisi, jadwal periksa', satu: 'barang', f: [['jenis', 'Jenis barang', 'select', ['APAR', 'Helm', 'Sepatu safety', 'Rompi', 'Kacamata', 'Sarung tangan', 'Masker / respirator', 'Pelindung telinga', 'Full body harness', 'Pelampung', 'Kotak P3K', 'Spill kit', 'Lainnya']], ['rincian', 'Rincian', 'text', 'Contoh: serbuk kering 6 kg'], ['lokasi', 'Lokasi', 'text'], ['jumlah', 'Jumlah', 'number'], ['minimum', 'Jumlah minimum', 'number', 'Diberi tanda bila stok di bawah angka ini'], ['kondisi', 'Kondisi', 'select', ['Baik', 'Rusak']], ['sampai', 'Periksa ulang atau kedaluwarsa', 'date', 'Kosongkan bila tidak ada']], wajib: ['lokasi', 'jumlah'], judul: o => `${o.jenis}${o.rincian ? ' ' + o.rincian : ''} · ${o.lokasi}`, status: statusInventaris, bawah: o => `${o.jumlah} buah${o.sampai ? ' · periksa ' + indo(o.sampai) : ''}`, urut: urutTanggal },
   jam: { nama: 'Jam kerja, FR, SR', ket: 'Hitungan otomatis per tahun', satu: 'jam kerja', f: [['tanggal', 'Tanggal akhir periode', 'date'], ['orang', 'Jumlah pekerja', 'number'], ['total', 'Total jam kerja semua orang', 'number', 'Contoh: 50 orang × 48 jam = 2400']], wajib: ['total'], judul: o => `${(+o.total).toLocaleString('id-ID')} jam`, status: o => [(o.orang || '-') + ' orang', ''], atas: () => { const k = kinerja(tgl().slice(0, 4)); return `<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><span class="mut">Kekerapan (FR)</span><div class="big" style="font-size:34px;margin:6px 0">${k.fr}</div></div><div><span class="mut">Keparahan (SR)</span><div class="big" style="font-size:34px;margin:6px 0">${k.sr}</div></div></div><p class="mut">Tahun ${tgl().slice(0, 4)}: ${k.lti} kecelakaan dengan hari hilang, ${k.hari} hari hilang, ${k.jam.toLocaleString('id-ID')} jam kerja. FR = jumlah kecelakaan × 1.000.000 ÷ jam kerja. SR = hari hilang × 1.000.000 ÷ jam kerja.</p></div>`; } },
+  jadwal: { nama: 'Jadwal K3', ket: 'Rencana inspeksi, pelatihan, rapat', satu: 'jadwal', f: [['tanggal', 'Tanggal', 'date'], ['jam', 'Jam', 'time'], ['isi', 'Kegiatan', 'text', 'Contoh: Inspeksi jalan hauling'], ['jenis', 'Jenis', 'select', ['Inspeksi', 'Pelatihan', 'Rapat', 'Audit', 'Simulasi', 'Perawatan', 'Lainnya']], ['lokasi', 'Lokasi', 'text'], ['pic', 'Penanggung jawab', 'text'], ['status', 'Status', 'select', ['Direncanakan', 'Selesai', 'Batal']], ['catatan', 'Catatan', 'area']], wajib: ['tanggal', 'isi'], judul: o => o.isi, status: o => o.status === 'Direncanakan' && o.tanggal < tgl() ? ['Belum terlaksana', 'or'] : [o.status, o.status === 'Selesai' ? 'ok' : ''], bawah: o => [indo(o.tanggal), o.jam, o.lokasi, o.pic].filter(Boolean).join(' · '), urut: (a, b) => (a.status !== 'Direncanakan') - (b.status !== 'Direncanakan') || (a.tanggal + (a.jam || '')).localeCompare(b.tanggal + (b.jam || '')) },
   kontak: { nama: 'Kontak darurat', ket: 'Telepon dengan satu ketukan', satu: 'kontak', f: [['nama', 'Nama atau bagian', 'text', 'Contoh: Klinik site'], ['telp', 'Nomor telepon', 'tel'], ['ch', 'Channel radio', 'text']], wajib: ['nama'], judul: o => o.nama, status: o => [o.ch ? 'Ch ' + o.ch : 'Telepon', ''] }
 };
 const KELOMPOK = [['Pemeriksaan', ['p2h', 'inspeksi', 'temuan']], ['Izin dan kejadian', ['izin', 'jsa', 'insiden']], ['Tim dan perlengkapan', ['p5m', 'sertifikat', 'inventaris']], ['Lingkungan dan kinerja', ['limbah', 'jam', 'smkp']], ['Belajar, darurat, laporan', ['kuis', 'kontak', 'laporan']]];
@@ -315,8 +635,8 @@ const PANAH = '<svg class="panah" viewBox="0 0 24 24" fill="none" stroke="curren
 const kotakIkon = k => `<div class="ik">${ikon(k)}</div>`;
 function navigasi() {
   const [k, id] = (BINGKAI ? jalur : location.hash).replace(/^#\/?/, '').split('/'), kini = k || 'beranda', cur = x => x === kini ? ' aria-current="page"' : '', a = (x, n) => { const j = jumlahPerlu(x); return `<a class="i" href="#/${x === 'beranda' ? '' : x}"${cur(x)}>${ikon(x)}${n}${j ? `<em aria-label="${j} perlu tindakan">${j}</em>` : ''}</a>`; };
-  $('aside').innerHTML = `<a class="mrk" href="#/"><img class="lam" src="${LPK_PUTIH}" alt="">${NAMA}</a>${a('beranda', 'Beranda')}${KELOMPOK.map(([n, m]) => `<h2>${n}</h2>${m.map(x => a(x, (M[x] || LUAR[x]).nama)).join('')}`).join('')}<h2>Aplikasi</h2>${a('profil', 'Pengaturan')}${a('sponsor', 'Sponsor')}`;
-  $('#tab').innerHTML = [['beranda', 'Beranda'], ['temuan', 'Temuan'], ['catat', 'Catat'], ['laporan', 'Laporan'], ['profil', 'Setelan']].map(([x, n]) => `<a href="#/${x === 'beranda' ? '' : x}"${cur(x)}${x === 'catat' ? ' class="plus"' : ''}>${ikon(x)}${n}</a>`).join('');
+  $('aside').innerHTML = `<a class="mrk" href="#/"><img class="lam" src="${LPK_PUTIH}" alt="">${NAMA}</a>${a('beranda', 'Beranda')}${a('kalender', 'Kalender')}${KELOMPOK.map(([n, m]) => `<h2>${n}</h2>${m.map(x => a(x, (M[x] || LUAR[x]).nama)).join('')}`).join('')}<h2>Aplikasi</h2>${a('impor', 'Impor Excel')}${a('profil', 'Pengaturan')}${a('sponsor', 'Sponsor')}`;
+  $('#tab').innerHTML = [['beranda', 'Beranda'], ['kalender', 'Kalender'], ['catat', 'Catat'], ['laporan', 'Laporan'], ['profil', 'Setelan']].map(([x, n]) => `<a href="#/${x === 'beranda' ? '' : x}"${cur(x)}${x === 'catat' ? ' class="plus"' : ''}>${ikon(x)}${n}</a>`).join('');
   document.body.className = kini === 'beranda' ? 'depan' : id === 'baru' || F ? 'tulis' : '';
 }
 function layar(judul, isi, balik) {
@@ -346,7 +666,8 @@ function isiContoh() {
   t('p2h', { tanggal: h, oleh: 'Sari', jenis: 'Excavator', unit: 'EX-07', hm: '5130', cek: cek('Excavator', P2H, []) });
   t('p2h', { tanggal: g(-1), oleh: 'Andi', jenis: 'Kendaraan ringan (LV)', unit: 'LV-15', cek: cek('Kendaraan ringan (LV)', P2H, [5]) });
   t('inspeksi', { tanggal: g(-2), oleh: 'Sari', jenis: 'Jalan hauling', lokasi: 'KM 3', cek: cek('Jalan hauling', AREA, [1, 4]) });
-  [['Rem parkir DT-102 tidak menahan', 'DT-102', 'Tinggi', 0, 1, 'Mekanik'], ['Tanggul jalan rendah', 'Hauling KM 3', 'Tinggi', -2, -1, 'Tim jalan'], ['Genangan di jalan hauling', 'Hauling KM 3', 'Sedang', -2, 5, 'Tim jalan'], ['Spion kiri retak', 'LV-15', 'Sedang', -1, 6, 'Mekanik'], ['Rambu batas kecepatan pudar', 'Simpang pit 2', 'Rendah', -9, 10, 'HSE'], ['Kabel genset terkelupas', 'Workshop', 'Tinggi', -12, -8, 'Listrik', 1], ['Spill kit kosong', 'Gudang B3', 'Sedang', -16, -9, 'Gudang', 1], ['Lampu area dumping mati', 'Disposal', 'Sedang', -18, -11, 'Listrik', 1], ['APAR terhalang barang', 'Mess', 'Rendah', -24, -17, 'HSE', 1], ['Tangga tangki licin', 'Tangki air', 'Sedang', -31, -24, 'Sipil', 1], ['Pagar kolam roboh', 'Kolam 1', 'Tinggi', -38, -35, 'Sipil', 1], ['Ban disimpan tanpa ganjal', 'Workshop ban', 'Sedang', -39, -32, 'Ban', 1], ['Radio unit rusak', 'EX-07', 'Sedang', -46, -39, 'Mekanik', 1]].forEach(([isi, lokasi, tingkat, a, b, pic, s]) => t('temuan', { tanggal: g(a), isi, lokasi, tingkat, pic, tenggat: g(b), status: s ? 'Selesai' : 'Terbuka' }));
+  const TINDAKAN = {'Rem parkir DT-102 tidak menahan': 'Unit ditahan, rem parkir diperbaiki', 'Genangan di jalan hauling': 'Bersihkan saluran air', 'Rambu batas kecepatan pudar': 'Ganti rambu baru', 'Kabel genset terkelupas': 'Kabel diganti', 'Spill kit kosong': 'Isi spill kit dilengkapi', 'Lampu area dumping mati': 'Lampu diganti', 'APAR terhalang barang': 'Barang dipindahkan', 'Tangga tangki licin': 'Pijakan antiselip dipasang', 'Pagar kolam roboh': 'Pagar dipasang kembali', 'Ban disimpan tanpa ganjal': 'Ganjal dipasang', 'Radio unit rusak': 'Radio diganti'};
+  [['Rem parkir DT-102 tidak menahan', 'DT-102', 'Tinggi', 0, 1, 'Mekanik'], ['Tanggul jalan rendah', 'Hauling KM 3', 'Tinggi', -2, -1, 'Tim jalan'], ['Genangan di jalan hauling', 'Hauling KM 3', 'Sedang', -2, 5, 'Tim jalan'], ['Spion kiri retak', 'LV-15', 'Sedang', -1, 6, 'Mekanik'], ['Rambu batas kecepatan pudar', 'Simpang pit 2', 'Rendah', -9, 10, 'HSE'], ['Kabel genset terkelupas', 'Workshop', 'Tinggi', -12, -8, 'Listrik', 1], ['Spill kit kosong', 'Gudang B3', 'Sedang', -16, -9, 'Gudang', 1], ['Lampu area dumping mati', 'Disposal', 'Sedang', -18, -11, 'Listrik', 1], ['APAR terhalang barang', 'Mess', 'Rendah', -24, -17, 'HSE', 1], ['Tangga tangki licin', 'Tangki air', 'Sedang', -31, -24, 'Sipil', 1], ['Pagar kolam roboh', 'Kolam 1', 'Tinggi', -38, -35, 'Sipil', 1], ['Ban disimpan tanpa ganjal', 'Workshop ban', 'Sedang', -39, -32, 'Ban', 1], ['Radio unit rusak', 'EX-07', 'Sedang', -46, -39, 'Mekanik', 1]].forEach(([isi, lokasi, tingkat, a, b, pic, s]) => t('temuan', { tanggal: g(a), isi, lokasi, tingkat, tindakan: TINDAKAN[isi] || '', pic, tenggat: g(b), status: s ? 'Selesai' : 'Terbuka' }));
   t('izin', { tanggal: h, mulai: '07:00', sampaiTgl: h, sampaiJam: '23:59', jenis: 'Pekerjaan panas', pekerjaan: 'Las bracket pompa', lokasi: 'Workshop', pelaksana: 'Andi', pengawas: 'Sari', syarat: Object.fromEntries(IZIN['Pekerjaan panas'].map(x => [x, true])), status: 'Aktif' });
   t('jsa', { tanggal: g(-3), oleh: 'Sari', pekerjaan: 'Ganti ban haul truck', lokasi: 'Workshop ban', langkah: [{ apa: 'Dongkrak unit', bahaya: 'Unit jatuh', p: '2', d: '5', kendali: 'Ganjal ban, pakai jack stand' }, { apa: 'Lepas baut roda', bahaya: 'Ban terlontar', p: '3', d: '5', kendali: 'Kempiskan ban sampai habis lebih dulu' }] });
   t('insiden', { tanggal: g(-45), jam: '14:20', oleh: 'Budi', lokasi: 'Workshop', jenis: 'Cidera ringan', korban: 'Pekerja A', hilang: '3', kronologi: 'Terpeleset di lantai berminyak', sebab: 'Tumpahan oli tidak dibersihkan', tindakan: 'Tambah bahan serap dan jadwal bersih', unsur: Object.fromEntries(LIMA.map(x => [x, true])) });
@@ -355,6 +676,7 @@ function isiContoh() {
   t('limbah', { tanggal: g(-20), jenis: 'Oli bekas', jumlah: '180', sumber: 'Workshop', tenggat: g(10) });
   [['Budi', 'SIO operator', 12], ['Crane CR-01', 'Uji alat (riksa uji)', -5], ['Sari', 'POP / POM / POU', 400], ['Andi', 'Juru las', 190]].forEach(([pemilik, jenis, n]) => t('sertifikat', { pemilik, jenis, nomor: 'CONTOH-' + pemilik.slice(0, 2).toUpperCase(), sampai: g(n) }));
   [['APAR', 'serbuk kering 6 kg', 'Workshop', 4, 4, 20], ['Helm', '', 'Gudang', 6, 15], ['Full body harness', '', 'Gudang', 5, 4, 90]].forEach(([jenis, rincian, lokasi, jumlah, minimum, n]) => t('inventaris', { jenis, rincian, lokasi, jumlah: '' + jumlah, minimum: '' + minimum, kondisi: 'Baik', sampai: n ? g(n) : '' }));
+  [['Inspeksi jalan hauling', 'Inspeksi', 1, '08:00', 'Sari'], ['Rapat K3 mingguan', 'Rapat', 3, '13:00', 'Budi'], ['Simulasi kebakaran workshop', 'Simulasi', 9, '09:30', 'Tim ERT']].forEach(([isi, jenis, n, jam, pic]) => t('jadwal', { tanggal: g(n), jam, isi, jenis, pic, status: 'Direncanakan' }));
   t('jam', { tanggal: h, orang: '80', total: '180000' }); t('kontak', { nama: 'Klinik site (contoh)', telp: '', ch: '3' });
   simpan();
 }
@@ -377,14 +699,45 @@ function beranda() {
   ${kotakPasang()}
   ${adaContoh() ? '<div class="box or"><h3>Ini data contoh</h3><p>Hapus dulu sebelum mengisi data asli.</p><button class="btn dua" data-a="hapusContoh">Hapus data contoh</button></div>' : kosong ? '<div class="box"><h3>Baru pertama buka?</h3><p>Lihat dulu isinya dengan data contoh. Bisa dihapus kapan saja.</p><button class="btn dua" data-a="isiContoh">Isi data contoh</button></div>' : ''}
   ${perlu.length ? `<h2>Perlu tindakan</h2><div class="panel">${perlu.map(([k, t, n]) => `<a href="#/${k}"><span class="n${PERLU[k][1]().some(o => M[k].status(o)[1] === 'mer') ? ' mer' : ''}">${n}</span><span class="isi">${t}</span>${PANAH}</a>`).join('')}</div>` : ''}
+  ${agendaDekat()}
   ${KELOMPOK.map(([n, m]) => `<h2>${n}</h2><div class="grid">${m.map(k => { const x = M[k] || LUAR[k], j = jumlahPerlu(k); return `<a class="tile" href="#/${k}">${kotakIkon(k)}<b>${x.nama}</b><span>${x.ket}</span>${j ? `<em aria-label="${j} perlu tindakan">${j}</em>` : ''}</a>`; }).join('')}</div>`).join('')}
   ${db.temuan.length ? `<h2>Tren temuan</h2><div class="duo">${grafikTemuan()}${grafikTingkat()}</div>` : ''}
   <h2>Didukung oleh</h2><a href="#/sponsor" class="logos" aria-label="Lihat sponsor" style="text-decoration:none">${SPONSOR.map(logo).join('')}</a>
   <div class="aksi">${tombolBagi()}<a class="btn dua" href="#/profil">Pengaturan dan cadangan data</a></div>
   <div class="lpk"><img src="${LPK}" alt="INAMINERS, Lembaga Pelatihan Kerja"><p class="mut">Gratis untuk komunitas tambang dan LPK INAMINERS. Alat bantu catatan, bukan pengganti prosedur site dan peraturan yang berlaku.</p></div>`);
 }
+/* ---------- Kalender ---------- */
+let BLN = null, HARI = null;
+const KATEGORI = { jadwal: ['Jadwal', '#2d6ea8'], tenggat: ['Tenggat dan masa berlaku', '#c44a07'], catatan: ['Sudah dicatat', '#0b6b3a'] };
+function acara() {
+  const a = [], t = (kat, tanggal, isi, h, s) => /^\d{4}-\d\d-\d\d$/.test(tanggal || '') && a.push({ kat, tanggal, isi, h, s });
+  db.jadwal.forEach(o => o.status !== 'Batal' && t('jadwal', o.tanggal, [o.jam, o.isi].filter(Boolean).join(' '), `jadwal/${o.id}`, M.jadwal.status(o)));
+  db.temuan.forEach(o => o.status !== 'Selesai' && t('tenggat', o.tenggat, 'Tenggat temuan: ' + o.isi, `temuan/${o.id}`, M.temuan.status(o)));
+  db.sertifikat.forEach(o => t('tenggat', o.sampai, 'Masa berlaku habis: ' + M.sertifikat.judul(o), `sertifikat/${o.id}`, statusSertifikat(o)));
+  db.inventaris.forEach(o => t('tenggat', o.sampai, 'Periksa ulang: ' + M.inventaris.judul(o), `inventaris/${o.id}`, statusInventaris(o)));
+  db.limbah.forEach(o => !o.keluar && t('tenggat', o.tenggat, 'Batas simpan limbah: ' + M.limbah.judul(o), `limbah/${o.id}`, M.limbah.status(o)));
+  db.izin.forEach(o => o.status !== 'Ditutup' && t('tenggat', o.sampaiTgl, 'Izin kerja berakhir: ' + M.izin.judul(o), `izin/${o.id}`, statusIzin(o)));
+  [['p2h', 'P2H'], ['inspeksi', 'Inspeksi'], ['p5m', 'P5M'], ['insiden', 'Insiden']].forEach(([k, n]) => db[k].forEach(o => t('catatan', o.tanggal, `${n}: ${M[k].judul(o)}`, `${k}/${o.id}`, M[k].status(o))));
+  return a;
+}
+const barisAcara = (x, tanggal) => `<a href="#/${x.h}"><span class="titik" style="background:${KATEGORI[x.kat][1]}"></span><span class="isi"><b>${esc(x.isi)}</b>${tanggal ? `<span class="mut">${indo(x.tanggal)}</span>` : ''}</span>${tag(...x.s)}${PANAH}</a>`;
+function agendaDekat() {
+  const h = tgl(), b = geser(h, 7), a = acara().filter(x => x.kat !== 'catatan' && x.tanggal >= h && x.tanggal <= b).sort((x, y) => x.tanggal.localeCompare(y.tanggal));
+  return a.length ? `<h2>7 hari ke depan</h2><div class="panel">${a.slice(0, 4).map(x => barisAcara(x, true)).join('')}<a href="#/kalender"><span class="isi"><b>${a.length > 4 ? `Lihat semua ${a.length} di kalender` : 'Buka kalender'}</b></span>${PANAH}</a></div>` : '';
+}
+function kalender() {
+  HARI ||= tgl(); BLN ||= HARI.slice(0, 7);
+  const [y, m] = BLN.split('-').map(Number), awal = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), a = acara(), per = {}; a.forEach(x => (per[x.tanggal] ||= []).push(x));
+  const hari = per[HARI] || [], sel = Array.from({ length: Math.ceil((awal + n) / 7) * 7 }, (_, i) => { const d = i - awal + 1; if (d < 1 || d > n) return '<span></span>'; const t = `${BLN}-${pad(d)}`, z = per[t] || [], kat = Object.keys(KATEGORI).filter(c => z.some(x => x.kat === c)); return `<button data-a="hari" data-t="${t}" class="${t === tgl() ? 'kini' : ''}" aria-pressed="${t === HARI}" aria-label="${indo(t)}, ${z.length} catatan"><b>${d}</b><i>${kat.map(c => `<u style="background:${KATEGORI[c][1]}"></u>`).join('')}</i></button>`; }).join('');
+  layar('Kalender', `<div class="card kal"><div class="row"><button data-a="bulan" data-v="-1" aria-label="Bulan sebelumnya">${PANAH}</button><h2>${new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</h2><button data-a="bulan" data-v="1" aria-label="Bulan berikutnya">${PANAH}</button></div>
+  <div class="tujuh">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<span>${h}</span>`).join('')}${sel}</div>
+  <div class="ket-kal">${Object.values(KATEGORI).map(([t, w]) => `<span><u style="background:${w}"></u>${t}</span>`).join('')}</div></div>
+  <h2>${new Date(HARI + 'T12:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+  ${hari.length ? `<div class="panel">${hari.map(x => barisAcara(x)).join('')}</div>` : '<p class="mut">Tidak ada jadwal atau catatan di hari ini.</p>'}
+  <button class="btn" data-a="jadwalBaru">Tambah jadwal di tanggal ini</button><div class="aksi"><a class="btn dua" href="#/jadwal">Semua jadwal</a>${BLN === tgl().slice(0, 7) && HARI === tgl() ? '' : '<button class="btn dua" data-a="hariIni">Kembali ke hari ini</button>'}</div>`, '#/');
+}
 function catat() {
-  layar('Catat baru', `<p class="mut">Pilih yang mau kamu catat.</p>${KELOMPOK.map(([n, m]) => [n, m.filter(k => M[k])]).filter(x => x[1].length).map(([, m]) => `<div class="panel">${m.map(k => `<a href="#/${k}/baru">${kotakIkon(k)}<span class="isi"><b>${M[k].nama}</b><span class="mut">${db.draf[k] ? 'Ada isian yang belum disimpan' : M[k].ket}</span></span>${PANAH}</a>`).join('')}</div>`).join('')}`, '#/');
+  layar('Catat baru', `<p class="mut">Pilih yang mau kamu catat.</p>${KELOMPOK.map(([n, m]) => [n, m.filter(k => M[k])]).filter(x => x[1].length).concat([['', ['jadwal']]]).map(([, m]) => `<div class="panel">${m.map(k => `<a href="#/${k}/baru">${kotakIkon(k)}<span class="isi"><b>${M[k].nama}</b><span class="mut">${db.draf[k] ? 'Ada isian yang belum disimpan' : M[k].ket}</span></span>${PANAH}</a>`).join('')}</div>`).join('')}`, '#/');
 }
 function daftar(k) {
   const m = M[k], a = [...db[k]].sort(m.urut || ((x, y) => (y.tanggal || '').localeCompare(x.tanggal || '') || y.id.localeCompare(x.id)));
@@ -392,7 +745,7 @@ function daftar(k) {
   layar(m.nama, `${hiasan(k)}${m.atas ? m.atas() : ''}<a class="btn" style="margin:0" href="#/${k}/baru">${ikon('catat').replace('<svg', '<svg width="20" height="20"')}Tambah ${m.satu}</a>${db.draf[k] ? '<p class="mut">Ada isian yang belum disimpan. Ketuk tombol di atas untuk melanjutkan.</p>' : ''}
   ${a.length > 4 ? `<div class="saring"><input id="cari" type="search" placeholder="Cari" aria-label="Cari ${m.satu}"><div>${[['', 'Semua'], ['perlu', 'Perlu tindakan'], ['beres', 'Beres']].map(([v, t]) => `<button type="button" data-a="saring" data-v="${v}" aria-pressed="${!v}">${t}</button>`).join('')}</div></div>` : '<div style="height:14px"></div>'}
   ${a.length ? `<div class="panel" id="isiDaftar">${a.map(o => { const s = m.status(o); return `<a class="card" data-g="${grup(o)}" href="#/${k}/${o.id}"><span class="isi"><b>${esc(m.judul(o))}</b><span class="mut">${m.bawah ? esc(m.bawah(o)) : k === 'kontak' ? esc(o.telp) : indo(o.tanggal)}${o.oleh ? ' · ' + esc(o.oleh) : ''}${k === 'temuan' && o.pic ? ' · ' + esc(o.pic) : ''}</span></span>${tag(...s)}${PANAH}</a>`; }).join('')}</div><p id="nihil" class="mut" hidden>Tidak ada yang cocok.</p>` : `<div class="card kosong">${kotakIkon(k)}<h3>Belum ada ${m.satu}</h3><p class="mut">Yang kamu tambah akan muncul di sini.</p></div>`}
-  ${a.length && k !== 'kontak' ? `<button class="btn dua" data-a="csv" data-k="${k}">Unduh untuk Excel (CSV)</button>` : ''}`, '#/');
+  <div class="aksi">${IMPOR[k] ? `<a class="btn dua" href="#/${k}/impor">Impor dari Excel</a>` : ''}${a.length ? `<a class="btn dua" href="#/${k}/ekspor">Unduh ke Excel</a>` : ''}</div>`, '#/');
 }
 function saring(v) {
   if (v !== undefined) document.querySelectorAll('[data-a=saring]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
@@ -456,7 +809,7 @@ function rinci(k, id) {
   const s = m.status(o), kotak = [];
   if (k === 'p2h' && s[1] === 'mer') kotak.push('<div class="box mer"><h3>Ada butir kritis yang rusak</h3><p>Unit tidak boleh dioperasikan sampai diperbaiki dan diperiksa ulang.</p></div>');
   if (k === 'izin' && s[1] === 'mer') kotak.push('<div class="box mer"><h3>Pekerjaan belum boleh dimulai</h3><p>Masih ada syarat aman yang belum dicentang.</p></div>');
-  if (k === 'insiden') kotak.push(kecelakaanTambang(o) ? '<div class="box mer"><h3>Memenuhi lima unsur kecelakaan tambang</h3><p>Segera laporkan ke KTT/PTL. Kecelakaan wajib dilaporkan sesaat setelah terjadi (Kepmen ESDM 1827 K/30/MEM/2018).</p></div>' : '<div class="box"><h3>Belum memenuhi lima unsur kecelakaan tambang</h3><p>Tetap laporkan dan cari penyebabnya. Penetapan akhir ada di KTT/PTL.</p></div>');
+  if (k === 'insiden') kotak.push(o.impor && !o.unsur ? '<div class="box or"><h3>Lima unsur belum dinilai</h3><p>Data ini berasal dari Excel. Ketuk Ubah untuk mencentang unsurnya.</p></div>' : kecelakaanTambang(o) ? '<div class="box mer"><h3>Memenuhi lima unsur kecelakaan tambang</h3><p>Segera laporkan ke KTT/PTL. Kecelakaan wajib dilaporkan sesaat setelah terjadi (Kepmen ESDM 1827 K/30/MEM/2018).</p></div>' : '<div class="box"><h3>Belum memenuhi lima unsur kecelakaan tambang</h3><p>Tetap laporkan dan cari penyebabnya. Penetapan akhir ada di KTT/PTL.</p></div>');
   const nilai = m.f.map(([n, l, t, x]) => {
     const v = o[n];
     if (t === 'tri') return { l, blok: `<table>${x(o).map(butir).map(([b, c]) => `<tr><td>${esc(b)}${c ? ' <span class="kritis">KRITIS</span>' : ''}</td><td>${tag(o.cek?.[b] || '-', ['ok', 'mer', ''][m.f.find(f => f[0] === n)[4].indexOf(o.cek?.[b])] || '')}</td></tr>`).join('')}</table>` };
@@ -512,7 +865,8 @@ function laporan() {
 function profil() {
   const q = (n, l, t = 'text', b = '') => `<label class="f" for="p-${n}">${l}${b ? `<small>${b}</small>` : ''}<input id="p-${n}" data-p="${n}" type="${t}" value="${esc(db.profil[n])}"></label>`;
   layar('Pengaturan', `<div class="card isian">${q('perusahaan', 'Perusahaan atau LPK')}${q('site', 'Nama site')}${q('nama', 'Nama kamu')}${q('mulai', 'Hitung hari aman sejak', 'date', 'Isi tanggal kecelakaan terakhir, atau tanggal site mulai')}<p class="mut lebar">Tersimpan otomatis.</p></div>
-  <h2>Cadangan data</h2><div class="card"><p>Data hanya ada di perangkat ini. Unduh cadangan seminggu sekali, dan sebelum ganti HP atau membersihkan browser.</p><button class="btn" data-a="cadang">Unduh cadangan</button><label class="btn dua" for="pulih">Pulihkan dari cadangan</label><input id="pulih" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></div>
+  <h2>Cadangan data</h2><div class="card"><p>Data hanya ada di perangkat ini. Unduh cadangan seminggu sekali, dan sebelum ganti HP atau membersihkan browser.</p><button class="btn" data-a="cadang">Unduh cadangan</button><label class="btn dua" for="pulih">Pulihkan dari cadangan</label><input id="pulih" type="file" accept=".json,application/json" class="sembunyi"></div>
+  <h2>Impor dari Excel</h2><div class="card"><p>Masukkan data lama sekaligus, misalnya hasil inspeksi, daftar SIO, atau stok APD.</p><a class="btn dua" href="#/impor">Impor dari Excel</a></div>
   <h2>Hapus data</h2><div class="card"><button class="btn mer" style="margin:0" data-a="kosong">Hapus semua data</button></div>
   <h2>Acuan</h2><p class="mut">Lima unsur kecelakaan tambang, golongan cidera, dan elemen SMKP mengacu pada Kepmen ESDM 1827 K/30/MEM/2018 dan Permen ESDM 26/2018. Daftar periksa adalah praktik umum dan perlu disesuaikan dengan prosedur site.</p>`, '#/');
 }
@@ -524,8 +878,10 @@ function sponsor() {
 function rute() {
   const [k, id, x] = (BINGKAI ? jalur : location.hash).replace(/^#\/?/, '').split('/');
   if (!(id === 'baru' || x === 'ubah')) F = null; if (k !== 'kuis') KU = null;
-  if (M[k]) return id === 'baru' ? formulir(k) : x === 'ubah' ? formulir(k, id) : id ? rinci(k, id) : daftar(k);
-  ({ smkp, kuis, laporan, profil, sponsor, catat }[k] || beranda)();
+  if (k !== 'impor' && id !== 'impor') IM = null;
+  if (k === 'impor') return impor();
+  if (M[k]) return id === 'impor' && IMPOR[k] ? impor(k) : id === 'ekspor' ? ekspor(k) : id === 'baru' ? formulir(k) : x === 'ubah' ? formulir(k, id) : id ? rinci(k, id) : daftar(k);
+  ({ smkp, kuis, laporan, profil, sponsor, catat, kalender }[k] || beranda)();
 }
 function unduh(nama, isi, tipe) { if (BINGKAI) return toast('Unduh tidak bisa di link percobaan ini. Buka lewat file aplikasinya.'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: tipe })); a.download = nama; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 let yakin = null;
@@ -544,10 +900,10 @@ const AKSI = {
   mulaiKuis: () => { KU = { s: acak(KUIS), i: 0, b: 0, j: null, acak: acak([0, 1, 2, 3]) }; kuis(); },
   jawab: d => { KU.j = +d.i; if (KU.j === KU.s[KU.i][2]) KU.b++; kuis(); }, lanjut: () => { KU.i++; KU.j = null; KU.acak = acak([0, 1, 2, 3]); kuis(); },
   cadang: () => unduh(`siaga-tambang-cadangan-${tgl()}.json`, JSON.stringify(db), 'application/json'),
-  csv: d => {
-    const m = M[d.k], kol = m.f.filter(f => f[2] !== 'poin'), sel = v => { v = typeof v === 'object' && v ? (Array.isArray(v) ? v.map(r => [r.apa, r.bahaya, skor(r) || '', r.kendali].join(' | ')).join('; ') : Object.entries(v).map(([a, b]) => `${a}: ${b === true ? 'Ya' : b || 'Belum'}`).join('; ')) : String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
-    unduh(`${d.k}-${tgl()}.csv`, '\ufeff' + [[...kol.map(f => f[1]), 'Hasil'].map(sel).join(';'), ...db[d.k].map(o => [...kol.map(f => sel(o[f[0]])), sel(m.status(o)[0])].join(';'))].join('\r\n'), 'text/csv');
-  }
+hari: d => { const y = scrollY; HARI = d.t; kalender(); scrollTo(0, y); }, hariIni: () => { HARI = tgl(); BLN = null; kalender(); },
+  bulan: d => { const [y, m] = BLN.split('-').map(Number), x = new Date(y, m - 1 + +d.v, 1), f = document.activeElement?.dataset.v; BLN = tgl(x).slice(0, 7); HARI = BLN === tgl().slice(0, 7) ? tgl() : BLN + '-01'; kalender(); if (f) $(`[data-a=bulan][data-v="${f}"]`)?.focus(); },
+  jadwalBaru: () => { db.draf.jadwal = { ...(db.draf.jadwal || {}), tanggal: HARI }; simpan(); pergi('#/jadwal/baru'); },
+  xlsx: d => eksporXlsx(d.k), template: d => template(d.k), masukkan: () => masukkan(), batalImpor: () => batalImpor()
 };
 document.addEventListener('click', e => { const tautan = BINGKAI && e.target.closest('a[href^="#/"]'); if (tautan) { e.preventDefault(); return pergi(tautan.getAttribute('href')); } const el = e.target.closest('[data-a]'); if (el) AKSI[el.dataset.a](el.dataset, el); });
 document.addEventListener('submit', e => { e.preventDefault(); simpanForm(); });
@@ -560,7 +916,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
-  if (t.id === 'akhir' && t.value) { akhir = t.value; laporan(); }
+  if (t.id === 'berkas') { if (t.files[0]) terimaFile(d.k, t.files[0]); }
+  else if (t.id === 'lembar') { IM.l = +t.value; impor(IM.k); }
+  else if (t.id === 'buatTemuan') IM.temuan = t.checked;
+  else if (d.ek) { EK[d.ek] = t.value; ekspor(EK.k); $('#' + t.id).focus(); }
+  else if (d.peta) { const y = scrollY; const L = IM.lembar[IM.l]; if (t.value === '') delete L.peta[d.peta]; else L.peta[d.peta] = +t.value; impor(IM.k); scrollTo(0, y); $('#p-' + d.peta).focus(); }
+  else if (t.id === 'akhir' && t.value) { akhir = t.value; laporan(); }
   else if (t.id === 'pulih' && t.files[0]) t.files[0].text().then(s => { const x = JSON.parse(s), k = KOSONG(); if (!x || !Array.isArray(x.p2h) || !x.profil) throw 0; for (const n in k) if (n in x && Array.isArray(x[n]) === Array.isArray(k[n]) && x[n] && typeof x[n] === 'object') k[n] = x[n]; db = k; simpan(); toast('Data dipulihkan.'); pergi('#/'); }).catch(() => toast('File ini bukan cadangan Siaga Tambang.'));
   else if (F && (d.l !== undefined && t.tagName === 'SELECT' || d.n === 'jenis')) ulang();
 });
