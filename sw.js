@@ -1,4 +1,4 @@
-const NAMA = 'siaga-f00c1d8f22', ISI = ['./', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
+const NAMA = 'siaga-f75b616bfa', ISI = ['./', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAMA).then(c => c.addAll(ISI)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('siaga-') && n !== NAMA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 // Halaman: ambil yang terbaru bila ada internet (maksimal 4 detik), selain itu pakai simpanan.
